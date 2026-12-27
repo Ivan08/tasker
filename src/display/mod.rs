@@ -1,11 +1,11 @@
 mod desktop;
+mod shared;
 mod wayland;
 mod x11;
 
 use crate::runtime::Runtime;
-mod shared;
 use crate::ui::App;
-use shared::{Mapping, lookup};
+
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 pub fn run(app: App, backend: &str, portable: bool) -> Result<()> {

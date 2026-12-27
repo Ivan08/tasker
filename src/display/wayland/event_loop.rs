@@ -1,0 +1,79 @@
+use super::*;
+
+pub(in crate::display) fn run(rt: Runtime, conn: Connection, portable: bool) -> Result<()> {
+    let (registry, mut queue) = registry_queue_init::<State>(&conn)?;
+    let qh = queue.handle();
+
+    let shell = Shell::bind(&registry, &qh, portable)?;
+    let clipboard = Clipboard::bind(&registry, &qh, shell.seat.as_ref());
+    shell.surface.commit();
+    let mut state = State::new(rt, shell, clipboard);
+    while state.running {
+        queue.dispatch_pending(&mut state)?;
+        if !state.running {
+            break;
+        }
+        state.update(&qh)?;
+        let write = flush(&queue)?;
+        if !state.running {
+            break;
+        }
+        let Some(guard) = queue.prepare_read() else {
+            continue;
+        };
+
+        let ready = state.wait(&conn, write)?;
+        if ready & libc::POLLIN != 0 {
+            match guard.read() {
+                Err(WaylandError::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => {}
+                Err(e) => return Err(e.into()),
+                Ok(_) => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+impl State {
+    fn update(&mut self, qh: &QueueHandle<Self>) -> Result<()> {
+        self.repeat_key();
+        self.read_paste();
+        self.rt.tick()?;
+        self.outputs(qh)?;
+        self.present(qh)
+    }
+
+    fn wait(&self, conn: &Connection, write: bool) -> Result<i16> {
+        let paste = self.clipboard.incoming.as_ref();
+        let animation = if self.configured
+            && (self.buffers.len() < 2 || self.buffers.iter().any(|b| !b.held))
+        {
+            self.rt.motion_deadline()
+        } else {
+            None
+        };
+        let deadline = self
+            .repeat
+            .map(|(_, t)| t)
+            .into_iter()
+            .chain(paste.map(|(_, t, _)| *t))
+            .chain(animation)
+            .min();
+        let ready = self.rt.wait(
+            conn.as_fd().as_raw_fd(),
+            deadline,
+            write,
+            paste.map(|(fd, _, _)| fd.as_raw_fd()),
+        )?;
+
+        Ok(ready)
+    }
+}
+
+fn flush(queue: &wayland_client::EventQueue<State>) -> Result<bool> {
+    match queue.flush() {
+        Ok(()) => Ok(false),
+        Err(WaylandError::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => Ok(true),
+        Err(e) => Err(e.into()),
+    }
+}
