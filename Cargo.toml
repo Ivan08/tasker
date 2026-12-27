@@ -1,6 +1,6 @@
 [package]
 name = "tasker"
-version = "0.2.2"
+version = "0.2.3"
 repository = "https://github.com/Ivan08/tasker"
 edition = "2024"
 rust-version = "1.95"

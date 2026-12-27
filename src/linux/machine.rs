@@ -344,6 +344,7 @@ impl InterfaceInfo {
     }
 }
 
+#[derive(PartialEq, Eq)]
 struct DiskInfo {
     model: String,
     capacity: u64,
@@ -521,6 +522,8 @@ pub(super) struct Reader {
     network: HashMap<String, [u64; 2]>,
     energy: HashMap<PathBuf, u64>,
     slow_at: Option<Instant>,
+    battery_due: bool,
+    temperatures_due: bool,
     batteries: Vec<Battery>,
     disk_temps: HashMap<String, f64>,
     core_sensors: Vec<(u32, u32, PathBuf)>,
@@ -560,34 +563,18 @@ fn core_sensors() -> Vec<(u32, u32, PathBuf)> {
 }
 
 impl Reader {
-    pub fn read(&mut self, now: Instant, sensors: bool) -> io::Result<(System, u64)> {
-        let dt = self
-            .last
-            .map_or(0.0, |old| now.duration_since(old).as_secs_f64());
-        let stat = fs::read_to_string("/proc/stat")?;
-        let memory = memory(&fs::read_to_string("/proc/meminfo")?);
-        if self
-            .discovered
-            .is_none_or(|old| now.duration_since(old).as_secs() >= 10)
-        {
-            self.topology = Topology::discover();
-            self.core_sensors = core_sensors();
-            // The battery chart shares the same minute as the other devices,
-            // even if the user started in Processes or Connections.
+    // A sysfs read can block for hundreds of milliseconds on an embedded
+    // controller. In the GUI, refresh existing caches between samples.
+    pub fn refresh_slow_sensors(&mut self) {
+        if std::mem::take(&mut self.battery_due) {
             self.batteries = self
                 .topology
                 .battery
                 .iter()
                 .filter_map(|path| battery(path))
                 .collect();
-            self.discovered = Some(now);
         }
-        // Disk temperatures can wake a device. Only poll on the relevant page.
-        if sensors
-            && self
-                .slow_at
-                .is_none_or(|old| now.duration_since(old).as_secs() >= 10)
-        {
+        if std::mem::take(&mut self.temperatures_due) {
             self.disk_temps = self
                 .topology
                 .disks
@@ -597,7 +584,50 @@ impl Reader {
                     Some((name.clone(), t))
                 })
                 .collect();
+        }
+    }
+
+    pub fn read(
+        &mut self,
+        now: Instant,
+        sensors: bool,
+        defer_slow: bool,
+    ) -> io::Result<(System, u64)> {
+        let dt = self
+            .last
+            .map_or(0.0, |old| now.duration_since(old).as_secs_f64());
+        let stat = fs::read_to_string("/proc/stat")?;
+        let memory = memory(&fs::read_to_string("/proc/meminfo")?);
+        let mut immediate = !defer_slow;
+        if self
+            .discovered
+            .is_none_or(|old| now.duration_since(old).as_secs() >= 10)
+        {
+            let topology = Topology::discover();
+            // The first sample and a hotplug should expose the current devices
+            // immediately. Never assign cached values to a replacement.
+            immediate |= self.discovered.is_none() || topology.battery != self.topology.battery;
+            if topology.disks != self.topology.disks {
+                self.slow_at = None;
+                self.disk_temps.clear();
+            }
+            self.topology = topology;
+            self.core_sensors = core_sensors();
+            self.battery_due = true;
+            self.discovered = Some(now);
+        }
+        // Disk temperatures can wake a device. Only poll on the relevant page.
+        if sensors
+            && self
+                .slow_at
+                .is_none_or(|old| now.duration_since(old).as_secs() >= 10)
+        {
+            immediate |= self.slow_at.is_none();
+            self.temperatures_due = true;
             self.slow_at = Some(now);
+        }
+        if immediate {
+            self.refresh_slow_sensors();
         }
         let mut s = System {
             host: self.host.get_or_insert_with(|| Arc::new(host())).clone(),
@@ -841,6 +871,35 @@ fn battery(path: &Path) -> Option<Battery> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn live_sensor_cache_refreshes_after_delivery_and_only_when_due() {
+        let start = Instant::now();
+        // Empty fixture topology, with a reading left in the previous cache.
+        let mut reader = Reader {
+            discovered: Some(start),
+            slow_at: Some(start - std::time::Duration::from_secs(10)),
+            disk_temps: HashMap::from([("disk".into(), 42.)]),
+            ..Reader::default()
+        };
+        reader.read(start, true, true).unwrap();
+        assert_eq!(reader.disk_temps.get("disk"), Some(&42.));
+        assert!(reader.temperatures_due);
+        reader.refresh_slow_sensors();
+        assert!(!reader.temperatures_due && reader.disk_temps.is_empty());
+        reader
+            .read(start + std::time::Duration::from_secs(1), true, true)
+            .unwrap();
+        assert!(!reader.temperatures_due);
+
+        // A synchronous caller still gets the new cache in the same sample.
+        reader.disk_temps.insert("disk".into(), 42.);
+        reader.slow_at = Some(start - std::time::Duration::from_secs(10));
+        reader
+            .read(start + std::time::Duration::from_secs(2), true, false)
+            .unwrap();
+        assert!(reader.disk_temps.is_empty() && !reader.temperatures_due);
+    }
+
     #[test]
     fn hybrid_cpu_ranges_preserve_sparse_ids() {
         let ranges: Vec<_> = core_ranges("0-3,6,9-10,15-11,x,99\n", CoreKind::Efficiency)

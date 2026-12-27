@@ -727,13 +727,16 @@ impl App {
         canvas.motion = std::mem::take(&mut self.motion);
         canvas
             .motion
-            .start(animate.then(|| self.snap.at + Duration::from_millis(self.interval)));
+            .start(animate.then_some(self.snap.at), self.interval);
         self.size = canvas.size;
         self.paint_scale = canvas.scale;
         self.ranges.clear();
         self.hits.clear();
         self.render(&mut canvas);
         self.overlays(&mut canvas);
+        canvas
+            .motion
+            .finish_frame(canvas.pix.data_mut(), w, Instant::now());
         self.motion = canvas.motion;
         self.fonts = Some(fonts);
         self.hover = self.hovered();

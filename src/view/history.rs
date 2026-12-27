@@ -3,9 +3,10 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
 pub const WINDOW: Duration = Duration::from_secs(60);
-// Keep a predecessor for interpolation at the left edge, including the
-// longest animated interval. Only WINDOW is displayed.
-const RETAIN: Duration = Duration::from_secs(65);
+// Timestamps precede the /proc and driver reads. Keep enough history for
+// the longest interval, a short delivery delay and one predecessor.
+pub const DISPLAY_RESERVE: Duration = Duration::from_millis(100);
+const RETAIN: Duration = Duration::from_secs(65).saturating_add(DISPLAY_RESERVE);
 
 /// Curves use monotonic sampling times, including manual refreshes.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

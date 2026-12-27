@@ -526,8 +526,18 @@ fn scrolling_keeps_the_tooltip_pixels_and_updates_the_hovered_chart() {
     let changes = app
         .motion
         .scroll(&mut pixels, 1360, t + Duration::from_millis(450), 0);
-    assert!(changes.iter().any(|b| b.w == r.w && b.x == r.x));
-    assert_ne!(alternate, pixels);
+    // Only the moving part of the hovered plot needs a compositor update.
+    let chart = changes
+        .iter()
+        .find(|b| b.contains((r.cx(), r.mid())))
+        .unwrap();
+    assert!(chart.x > r.x && chart.right() <= r.right());
+    assert!(chart.y >= r.y && chart.bottom() <= r.bottom());
+    assert!((chart.y..chart.bottom()).any(|y| {
+        let start = ((y * 1360 + chart.x) * 4) as usize;
+        let end = start + chart.w as usize * 4;
+        pixels[start..end] != alternate[start..end]
+    }));
     app.motion
         .scroll(&mut alternate, 1360, t + Duration::from_millis(450), 1);
     assert_eq!(alternate, pixels);

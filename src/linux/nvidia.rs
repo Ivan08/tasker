@@ -384,6 +384,10 @@ fn valid_stamp(stamp: u64, now: u64) -> bool {
 
 impl Region {
     fn block<const N: usize>(&self, offset: usize) -> Option<[u32; N]> {
+        self.stamped_block(offset).map(|(_, words)| words)
+    }
+
+    fn stamped_block<const N: usize>(&self, offset: usize) -> Option<(u64, [u32; N])> {
         let end = offset.checked_add(8 + size_of::<[u32; N]>())?;
         if end > self.len || !offset.is_multiple_of(8) {
             return None;
@@ -405,7 +409,7 @@ impl Region {
                 let data = p.add(8).cast::<[u32; N]>().read_volatile();
                 fence(Ordering::Acquire);
                 if stamp == p.cast::<u64>().read_volatile() {
-                    return Some(data);
+                    return Some((stamp, data));
                 }
             }
         }
@@ -500,9 +504,29 @@ impl Region {
         }
         if detail
             && let Some(offset) = l.clients
-            && let Some(data) = self.block::<130>(offset)
+            && let Some((published, data)) = self.stamped_block::<130>(offset)
         {
-            assign_samples(&data, self.now, g);
+            // The driver publishes all five samples together. Its timestamps
+            // can lag the host clock by over a second. Expiring individual
+            // entries against each UI poll changes the average mid-batch and
+            // can drop the PID completely before the next publication.
+            let reference = if published < SEQ_START {
+                published // already checked for freshness by stamped_block
+            } else {
+                // Sequence-only blocks carry real timestamps in the samples.
+                let Some(newest) = data
+                    .as_chunks::<26>()
+                    .0
+                    .iter()
+                    .map(|s| wide(s[0], s[1]))
+                    .filter(|&t| t < SEQ_START && valid_stamp(t, self.now))
+                    .max()
+                else {
+                    return;
+                };
+                newest
+            };
+            assign_samples(&data, reference, g);
         }
     }
 }
@@ -528,14 +552,14 @@ fn mhz(target: u32, khz: Option<u32>) -> Option<u64> {
     (n > 0 && n < 100_000).then_some(u64::from(n))
 }
 
-fn assign_samples(data: &[u32; 130], now: u64, g: &mut Gpu) {
+fn assign_samples(data: &[u32; 130], reference: u64, g: &mut Gpu) {
     // Five samples covering approximately one second. A PID is sampled
     // per engine, so this is a statistical estimate, not exact elapsed time.
     let mut by_engine = std::collections::BTreeMap::<(u32, usize), u32>::new();
     let mut count = 0u32;
     for frame in data.as_chunks::<26>().0 {
         let stamp = wide(frame[0], frame[1]);
-        if stamp == 0 || stamp.abs_diff(now) > 2_000_000_000 {
+        if stamp == 0 || stamp.abs_diff(reference) > 2_000_000_000 {
             continue;
         }
         count += 1;
@@ -647,5 +671,40 @@ mod tests {
         assign_samples(&data, now as u64, &mut g);
         assert_eq!(g.clients[&42].busy, Some(50.));
         assert_eq!(g.clients[&17].busy, Some(20.));
+    }
+
+    #[test]
+    fn client_batch_stays_consistent_between_polls_and_expires_as_a_unit() {
+        let l = Layout::new("595.112.07").unwrap();
+        let index = l.clients.unwrap() / 8;
+        let published = 100_000_000_000u64;
+        let mut words = [0u64; 394];
+        for i in 0..5 {
+            let base = index + 1 + 13 * i;
+            words[base] = published - 900_000_000 + i as u64 * 200_000_000;
+            words[base + 3] = (i as u64 + 1) * 1000;
+            words[base + 4] = 42;
+        }
+        let mut busy = |header, age| {
+            words[index] = header;
+            let region = Region {
+                ptr: NonNull::from(&mut words).cast(),
+                len: l.len,
+                now: published + age,
+            };
+            let mut gpu = Gpu::default();
+            region.read_into(l, &mut gpu, true);
+            gpu.clients.get(&42).and_then(|c| c.busy)
+        };
+        // A 500 ms GUI interval can see the same delayed driver batch twice.
+        for stamp in [published, SEQ_START + 4] {
+            for age in [1_450_000_000, 1_950_000_000, 2_450_000_000] {
+                assert_eq!(busy(stamp, age), Some(30.));
+            }
+            assert_eq!(busy(stamp, 5_100_000_000), None);
+        }
+        // Do not attribute an old client's readings to a fresh publication.
+        assert_eq!(busy(published + 3_000_000_000, 3_000_000_000), None);
+        assert_eq!(busy(SEQ_START + 3, 0), None);
     }
 }

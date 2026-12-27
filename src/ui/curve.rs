@@ -65,28 +65,32 @@ impl Curve {
             self.segment(first, first, width * 0.88, false);
             return;
         }
-        let mut start = slope(points, 0);
-        for i in 1..points.len() {
-            let (x, y) = points[i - 1];
-            let (x1, y1) = points[i];
-            let end = slope(points, i);
-            // Hermite interpolation with linear time. Bound chord error by
-            // curvature; short, steep sections need only sub-pixel x steps.
-            let dx = x1 - x;
-            let c = dx * start;
-            let a = 2. * (y - y1) + c + dx * end;
-            let b = y1 - y - c - a;
-            let curvature = b.abs().max((3. * a + b).abs());
-            let n = ((curvature * 2.).sqrt().min(dx * 5.).ceil() as usize).clamp(1, 256);
+        for &[(x, y), (x1, y1)] in points.array_windows() {
+            let (dx, dy) = (x1 - x, y1 - y);
+            let radius = width / 2.;
+            if dx < 0.25 || dy.abs() < 0.5 {
+                self.segment((x, y), (x1, y1), radius, area);
+                continue;
+            }
+            // Round the two ends of a straight ramp with tangent quadratics.
+            // Each interval only depends on its own samples: a new extreme
+            // cannot change the preceding slope after it has been displayed.
+            let bend = (dx / 3.).min(6.);
+            let rise = 0.5 * dy * bend / (dx - bend);
+            let steps = ((2. * rise.abs()).sqrt().min(5. * bend).ceil() as usize).max(1);
             let mut last = (x, y);
-            for j in 1..n {
-                let t = j as f32 / n as f32;
-                let next = (x + t * dx, y + t * (c + t * (b + t * a)));
-                self.segment(last, next, width / 2., area);
+            for i in 1..=steps {
+                let t = i as f32 / steps as f32;
+                let next = (x + t * bend, y + t * t * rise);
+                self.segment(last, next, radius, area);
                 last = next;
             }
-            self.segment(last, (x1, y1), width / 2., area);
-            start = end;
+            for i in (0..=steps).rev() {
+                let t = i as f32 / steps as f32;
+                let next = (x1 - t * bend, y1 - t * t * rise);
+                self.segment(last, next, radius, area);
+                last = next;
+            }
         }
     }
 
@@ -119,31 +123,6 @@ impl Curve {
                 *a = 0;
             }
         }
-    }
-}
-
-// Shape-preserving Hermite tangents. Use one tangent at each sample,
-// flattening real extrema only, with no overshoot or artificial steps.
-fn slope(points: &[(f32, f32)], i: usize) -> f32 {
-    let gradient = |a: usize, b: usize| {
-        let dx = points[b].0 - points[a].0;
-        if dx <= 0.001 {
-            0.
-        } else {
-            (points[b].1 - points[a].1) / dx
-        }
-    };
-    if i == 0 {
-        return gradient(0, 1);
-    }
-    if i + 1 == points.len() {
-        return gradient(i - 1, i);
-    }
-    let (a, b) = (gradient(i - 1, i), gradient(i, i + 1));
-    if a * b <= 0. {
-        0.
-    } else {
-        2. * a * b / (a + b)
     }
 }
 

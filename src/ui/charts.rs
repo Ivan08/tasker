@@ -1,4 +1,5 @@
 use super::curve::Curve;
+use super::motion::Strip;
 use super::*;
 use std::collections::VecDeque;
 
@@ -36,19 +37,23 @@ pub(super) struct Plot {
 impl Plot {
     fn pos(self, p: &Point) -> (f32, f32) {
         let age = self.now.saturating_duration_since(p.at).as_secs_f64();
-        let x = (self.r.right() - 2) as f64 - age / self.seconds * (self.r.w - 4) as f64;
+        let x = self.r.right() as f64 - age / self.seconds * self.r.w as f64;
         let y = (self.r.bottom() - 2) as f64
             - (self.r.h - 4) as f64 * (p.value / self.max.max(1.)).clamp(0., 1.);
         (x as f32, y as f32)
     }
     pub fn nearest(self, c: &Canvas, line: Line<'_>, x: i32) -> Option<(Point, i32, i32)> {
-        let shift = c.motion.shift(c.physical(self.r)) as f32 / c.scale;
+        let shift = c.motion.shift(c.physical(self.r)) / c.scale;
         line?
             .iter()
             .filter_map(|p| {
                 let (xx, yy) = self.pos(p);
-                let col = (xx + shift).round() as i32;
-                (col >= self.r.x && col < self.r.right()).then_some((*p, col, yy.round() as i32))
+                let col = xx + shift;
+                (col >= self.r.x as f32 && col <= self.r.right() as f32).then_some((
+                    *p,
+                    (col.round() as i32).min(self.r.right() - 1),
+                    yy.round() as i32,
+                ))
             })
             .min_by_key(|(_, col, _)| (col - x).abs())
     }
@@ -78,9 +83,10 @@ impl Plot {
             .collect();
         let rule = c.t.rule;
         let pad = (2.0 * c.scale).max(1.).min((r.h.min(r.w) as f32 - 1.) / 2.);
-        let width = (r.w as f32 - 2. * pad).max(1.);
         let height = (r.h as f32 - 2. * pad).max(1.);
-        let speed = width as f64 / self.seconds;
+        // The time axis covers the entire width. An x inset would expose
+        // the background just before every new sample, especially on HiDPI.
+        let speed = r.w as f64 / self.seconds;
         let peak = top(first.0).max(top(second.0));
         let occupied = (height as f64 * (peak / self.max.max(1.)).clamp(0., 1.)) as i32;
         // Don't copy empty plot rows above the peak on every animation frame.
@@ -100,35 +106,26 @@ impl Plot {
                 }
             }
         }
-        // The short warmup sample and a newly selected PID may have less
-        // history than the interval. Always leave the first sample visible.
+        // At startup, after a long pause or for a newly selected PID, only
+        // animate the available, contiguous part of the newest interval.
         let span = [first.0, second.0]
             .into_iter()
             .flatten()
-            .filter_map(|s| s.front())
-            .map(|p| self.now.saturating_duration_since(p.at).as_secs_f64())
-            .fold(0., f64::max);
-        let delay = c.motion.delay(self.now).min(span);
-        // Once a flat signal fills the time window there is nothing to move.
-        let moves = [first.0, second.0].into_iter().flatten().any(|series| {
-            let Some(first) = series.front() else {
-                return false;
-            };
-            self.now.saturating_duration_since(first.at).as_secs_f64() < self.seconds + delay
-                || series.back().is_some_and(|p| p.at != self.now)
-                || series
-                    .iter()
-                    .skip(1)
-                    .any(|p| p.value != first.value || p.break_before)
-        });
-        let extra = if moves {
-            (delay * speed).round() as usize
-        } else {
-            0
-        };
-        let w = r.w as usize + extra;
+            .filter_map(|s| {
+                s.iter()
+                    .rev()
+                    .find(|p| p.break_before)
+                    .or_else(|| s.front())
+            })
+            .map(|p| self.now.saturating_duration_since(p.at))
+            .max()
+            .unwrap_or_default();
+        let travel = c.motion.travel(speed, span);
+        let tip = r.w as f32 + travel.tip();
+        let w = r.w as usize + travel.extra();
         let h = r.h - skip;
-        let mut raster = vec![0; w * h as usize * 4];
+        let raster = &mut c.plot_raster;
+        raster.resize(w * h as usize * 4, 0);
         let pixels = raster.as_chunks_mut::<4>().0;
         pixels.fill((background | 0xff00_0000).to_le_bytes());
         for yy in rows.into_iter().filter(|&yy| yy >= skip) {
@@ -156,30 +153,27 @@ impl Plot {
                     points.clear();
                 }
                 let age = self.now.saturating_duration_since(p.at).as_secs_f64();
-                let x = w as f32 - pad - (age * speed) as f32;
+                let x = tip - (age * speed) as f32;
                 let y = h as f32 - pad - height * (p.value / self.max.max(1.)).clamp(0., 1.) as f32;
                 points.push((x, y));
             }
             curve.stroke(&points, thickness, primary);
+            // The final fractional pixel also needs a neighbour for blending.
+            // Extend only the live endpoint, never a missing measurement.
+            if tip < w as f32
+                && samples.back().is_some_and(|p| p.at == self.now)
+                && let Some(&last) = points.last()
+            {
+                curve.stroke(&[last, (w as f32, last.1)], thickness, primary);
+            }
             curve.composite(
-                &mut raster,
+                raster,
                 col,
                 primary.then_some((r.h, if c.t.light { 65 } else { 92 })),
             );
         }
-        let strip = super::motion::Strip {
-            r: r.with_y(y, h),
-            raster,
-            extra,
-            pixels_per_sec: speed,
-            columns: cols,
-            grid: rule,
-            background,
-            offset: extra,
-            synced: [0; 2],
-            covered: vec![],
-        };
-        c.motion.add(strip, c.pix.data_mut(), stride);
+        let strip = Strip::new(r.with_y(y, h), travel, cols, rule, background);
+        c.motion.add(strip, raster, c.pix.data_mut(), stride);
     }
 }
 

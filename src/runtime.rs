@@ -46,18 +46,20 @@ impl Runtime {
             .name("tasker-sample".into())
             .spawn(move || {
                 let mut sampler = Sampler::default();
+                let mut publish =
+                    |result| sender.send(result).is_ok() && tx.write_all(&[1]).is_ok();
                 while let Ok(job) = rx.recv() {
-                    let result = match job {
-                        Job::Sample(plan) => {
-                            Reply::Frame(sampler.sample_plan(plan).map(Box::new), plan.history_only)
-                        }
-                        Job::Work(id, work) => Reply::Done(id, work.run()),
+                    let connected = match job {
+                        Job::Sample(plan) => sampler.sample_live(plan, |result| {
+                            publish(Reply::Frame(result.map(Box::new), plan.history_only))
+                        }),
+                        Job::Work(id, work) => publish(Reply::Done(id, work.run())),
                         Job::Suspend => {
                             sampler.suspend();
                             continue;
                         }
                     };
-                    if sender.send(result).is_err() || tx.write_all(&[1]).is_err() {
+                    if !connected {
                         break;
                     }
                 }

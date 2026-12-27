@@ -54,7 +54,9 @@ Process CPU is a share of the total capacity of all logical CPUs. Memory is RSS,
 
 “Все графики” shows all devices in one grid. In a narrow window, look for the four-square button. Click a card for details. Search or scroll through logical CPUs and kernel time, RAM and swap, GPUs, disks, network interfaces and batteries.
 
-Charts cover 60 seconds. At 500 ms, Tasker collects up to 120 samples a minute. Lines scroll smoothly between samples, so the right edge can trail the numbers by one interval. Gaps longer than six seconds stay visible. A minimized window keeps device and selected process history without drawing, at intervals of at least one second. Pausing stops sampling.
+Charts cover 60 seconds. At 500 ms, Tasker collects up to 120 samples a minute. The numbers update as each sample arrives. To keep the lines moving smoothly, Tasker displays the curves one sampling interval plus 100 ms behind real time. This also applies to the thumbnails and per-process charts. Gaps longer than six seconds stay visible.
+
+A minimized window keeps device and selected process history without drawing, at intervals of at least one second. Pausing stops sampling.
 
 ![NVIDIA activity under consecutive NVENC and CUDA workloads](docs/gpu.png)
 
@@ -63,7 +65,7 @@ Charts cover 60 seconds. At 500 ms, Tasker collects up to 120 samples a minute. 
 
 - In the per-core view, click P or E in the legend to filter hybrid CPU cores. Click again to clear. These labels appear when Linux exposes both lists. Sensors show available temperatures, frequencies and power. Physical [coretemp](https://docs.kernel.org/hwmon/coretemp.html) IDs may differ from logical CPU numbers.
 - Each GPU has Overview, Sensors and Processes tabs. Available readings depend on the driver and may include utilization, VRAM, clocks, temperature, power, video encoding and decoding, fan speed and PCIe data. Click a GPU client to jump to its process.
-- **NVIDIA**. Tasker reads [RUSD telemetry](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/595.112.07/src/common/sdk/nvidia/inc/class/cl00de.h) without NVML or `nvidia-smi`. Pink shows the busiest available engine and blue shows the percentage of VRAM in use. NVENC can be busy while the graphics engine is idle. Per-PID utilization is estimated from driver samples when available. Unknown formats are skipped.
+- **NVIDIA**. Tasker reads [RUSD telemetry](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/595.112.07/src/common/sdk/nvidia/inc/class/cl00de.h) without NVML or `nvidia-smi`. Pink shows the busiest available engine and blue shows the percentage of VRAM in use. NVENC can be busy while the graphics engine is idle. Tasker estimates per-process utilization from the latest batch of driver samples. The value can repeat when Tasker polls faster than the driver updates the batch. Unknown formats are skipped.
 - **Intel and AMD**. Tasker uses sysfs, hwmon and [DRM statistics](https://docs.kernel.org/gpu/drm-usage-stats.html). On i915, “Вне RC6” measures time outside deep sleep. “Макс. по DRM” shows the busiest engine across visible clients. Shared buffers may count more than once. Integrated graphics can use system RAM.
 - The process table shows the maximum available activity across engines and GPUs and sums GPU memory. Cards marked `suspended` are skipped. Hardware testing covered Intel Iris Xe and NVIDIA GeForce RTX 3080 Ti Laptop with driver 595.112.07. AMD coverage uses fixtures.
 - NVMe SMART data is read on demand. The kernel may restrict controller access. Other disk metrics remain available independently.

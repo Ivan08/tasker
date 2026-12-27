@@ -163,6 +163,22 @@ impl Sampler {
     }
 
     pub fn sample_plan(&mut self, plan: SamplePlan) -> io::Result<Snapshot> {
+        self.collect(plan, false)
+    }
+
+    /// Hand off a complete live frame before refreshing the slow sensor
+    /// caches. The same worker performs both steps, with no second queue.
+    pub fn sample_live<T>(
+        &mut self,
+        plan: SamplePlan,
+        publish: impl FnOnce(io::Result<Snapshot>) -> T,
+    ) -> T {
+        let result = publish(self.collect(plan, true));
+        self.machine.refresh_slow_sensors();
+        result
+    }
+
+    fn collect(&mut self, plan: SamplePlan, defer_slow: bool) -> io::Result<Snapshot> {
         let SamplePlan {
             page,
             tcp,
@@ -173,7 +189,9 @@ impl Sampler {
             history_only,
         } = plan;
         let at = Instant::now();
-        let (mut system, elapsed_ticks) = self.machine.read(at, page == Page::Performance)?;
+        let (mut system, elapsed_ticks) =
+            self.machine
+                .read(at, page == Page::Performance, defer_slow)?;
         system.gpus = self
             .gpu
             .read(at, gpu && (!history_only || selected.is_some()));

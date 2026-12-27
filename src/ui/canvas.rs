@@ -213,6 +213,8 @@ pub struct Canvas<'a> {
     pub(super) pix: PixmapMut<'a>,
     pub(super) fonts: &'a mut Fonts,
     pub(super) motion: super::motion::Motion,
+    // Reused for all plots in a full frame. Only moving edges are retained.
+    pub(super) plot_raster: Vec<u8>,
     pub scale: f32,
     pub size: Rect,
     pub t: Theme,
@@ -233,6 +235,7 @@ impl<'a> Canvas<'a> {
             fonts,
             t: theme,
             motion: Default::default(),
+            plot_raster: Vec::new(),
             scale,
             size: rect(
                 0,

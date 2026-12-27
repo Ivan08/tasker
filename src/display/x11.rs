@@ -147,6 +147,7 @@ impl XWindow {
         let root = screen.root;
         let a = Atoms::new(conn)?.reply()?;
         let flags = EventMask::EXPOSURE
+            | EventMask::VISIBILITY_CHANGE
             | EventMask::STRUCTURE_NOTIFY
             | EventMask::KEY_PRESS
             | EventMask::POINTER_MOTION
@@ -418,6 +419,9 @@ impl XWindow {
             }
             Event::DestroyNotify(_) => return Ok(false),
             Event::Expose(_) => rt.app.dirty = true,
+            // Some X servers also notify when another window hides the
+            // entire plot. Keep sampling history, but stop the frame timer.
+            Event::VisibilityNotify(e) => rt.set_visible(e.state != Visibility::FULLY_OBSCURED),
             Event::UnmapNotify(_) => rt.set_visible(false),
             Event::MapNotify(_) => {
                 rt.set_visible(true);

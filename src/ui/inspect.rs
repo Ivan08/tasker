@@ -166,8 +166,7 @@ impl App {
             if live && !self.paused {
                 // Background charts were painted without motion, before
                 // the modal tint. Only these six plots should now scroll.
-                c.motion
-                    .start(Some(d.at + Duration::from_millis(self.interval)));
+                c.motion.start(Some(d.at), self.interval);
             }
             self.process_charts(c, content, d.at, d.usage);
             let status = if !live {
