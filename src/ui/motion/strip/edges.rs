@@ -69,9 +69,9 @@ pub(super) struct Scan<'a> {
 impl Edges {
     pub fn reset(&mut self, stride: usize) {
         self.stride = stride;
-        self.fixed.clear();
-        self.clipped.clear();
-        self.gaps.clear();
+        recycle(&mut self.fixed);
+        recycle(&mut self.clipped);
+        recycle(&mut self.gaps);
     }
 
     pub fn scan(&mut self, row: &[Pixel], y: usize, scan: &Scan<'_>) -> Option<(usize, usize)> {
@@ -138,6 +138,15 @@ impl Edges {
         for edge in &self.fixed {
             out[edge.index - shift] = edge.color(fraction);
         }
+    }
+}
+
+// Keep the usual working set, without retaining a one-off burst of peaks.
+fn recycle<T>(items: &mut Vec<T>) {
+    let needed = items.len().max(256);
+    items.clear();
+    if items.capacity() > needed * 4 {
+        items.shrink_to(needed * 2);
     }
 }
 

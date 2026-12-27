@@ -15,6 +15,7 @@ const UNIT: usize = 256;
 #[derive(Default)]
 pub(super) struct Motion {
     strips: Vec<Strip>,
+    previous: Vec<Strip>,
     at: Option<Instant>,
     timeline: Option<Timeline>,
     next: Option<Instant>,
@@ -31,7 +32,13 @@ impl Motion {
         if self.at.is_some() && self.strips.is_empty() {
             self.timeline = None;
         }
-        self.strips.clear();
+        if !self.strips.is_empty() {
+            // Most layouts submit the same plots in the same order. Keep
+            // their allocations until the new plots have claimed them.
+            self.previous.clear();
+            std::mem::swap(&mut self.strips, &mut self.previous);
+            self.previous.reverse();
+        }
         self.next = None;
         self.at = sample.map(|_| at);
         if let Some(sample) = sample {
@@ -90,6 +97,11 @@ impl Motion {
     }
 
     pub fn add(&mut self, mut strip: Strip, raster: &[u8], buffer: &mut [u8], stride: usize) {
+        if !strip.travel.span.is_zero()
+            && let Some(i) = self.previous.iter().rposition(|old| old.matches(strip.r))
+        {
+            strip.reuse(self.previous.swap_remove(i));
+        }
         let remaining = self
             .timeline
             .zip(self.at)
@@ -108,6 +120,7 @@ impl Motion {
     }
 
     pub fn finish_frame(&mut self, buffer: &mut [u8], width: u32, now: Instant) {
+        self.previous.clear();
         // A full layout can take longer than a tick. Bring the curves up
         // to presentation time before the compositor sees the new frame.
         if self

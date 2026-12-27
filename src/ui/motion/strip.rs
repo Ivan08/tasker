@@ -50,6 +50,10 @@ impl Strip {
         self.r.x == r.x && self.r.w == r.w && self.r.bottom() == r.bottom()
     }
 
+    pub(super) fn reuse(&mut self, old: Self) {
+        self.edges = old.edges;
+    }
+
     pub(super) fn protect(&mut self, r: Rect) -> bool {
         let b = self.r;
         let x = b.x.max(r.x);

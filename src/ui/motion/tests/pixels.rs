@@ -88,3 +88,34 @@ fn all_subpixel_phases_and_skipped_frames_match_scalar_sampling() {
     sweep(Rect::default());
     sweep(rect(30, 5, 25, 4));
 }
+
+#[test]
+fn reusing_a_plot_for_a_new_series_keeps_no_old_edges_or_clips() {
+    let mut chart = Chart::new();
+    for i in 0..=60 {
+        chart.push(1000, if i % 2 == 0 { 98. } else { 6. }, 55.);
+    }
+    chart.paint((397, 131), 1., 1000, 0);
+    chart.motion.protect(rect(150, 94, 122, 34));
+    for (i, p) in chart.first.iter_mut().enumerate() {
+        p.value = (i % 7) as f64 + 9.;
+    }
+    chart.second.clear();
+    let mut fresh = Chart {
+        sample: chart.sample,
+        first: chart.first.clone(),
+        ..Chart::new()
+    };
+    let mut a = chart.paint((397, 131), 1., 1000, 0);
+    let mut b = fresh.paint((397, 131), 1., 1000, 0);
+    assert!(a == b);
+    for ms in [19, 53, 117, 651, 1100] {
+        let now = chart.sample + Duration::from_millis(ms);
+        let damage = chart.motion.scroll(&mut a, 397, now, 0);
+        assert_eq!(damage, fresh.motion.scroll(&mut b, 397, now, 0));
+        assert!(a == b, "stale pixels at {ms} ms");
+    }
+    chart.motion.start(None, 1000);
+    chart.motion.finish_frame(&mut a, 397, chart.sample);
+    assert!(chart.motion.previous.is_empty() && chart.motion.strips.is_empty());
+}
