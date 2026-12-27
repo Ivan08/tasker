@@ -30,26 +30,29 @@ impl Work {
                 ),
                 Err(e) => Outcome::Notice(format!("Не удалось закрыть соединение · {e}"), true),
             },
-            Self::Apply(action, keys) => {
-                let mut ok = 0;
-                let mut error = None;
-                for &key in &keys {
-                    match action.apply(key) {
-                        Ok(()) => ok += 1,
-                        Err(e) => {
-                            if error.is_none() {
-                                error = Some(format!("PID {} · {e}", key.pid));
-                            }
-                        }
-                    }
-                }
-                if let Some(reason) = error {
-                    Outcome::Notice(format!("Выполнено {ok} из {} · {reason}", keys.len()), true)
-                } else {
-                    Outcome::Notice(format!("{} · обработано {ok}", action.label()), false)
+
+            Self::Apply(action, keys) => apply(&action, &keys),
+        }
+    }
+}
+
+fn apply(action: &Action, keys: &[ProcessKey]) -> Outcome {
+    let mut ok = 0;
+    let mut error = None;
+    for &key in keys {
+        match action.apply(key) {
+            Ok(()) => ok += 1,
+            Err(e) => {
+                if error.is_none() {
+                    error = Some(format!("PID {} · {e}", key.pid));
                 }
             }
         }
+    }
+    if let Some(reason) = error {
+        Outcome::Notice(format!("Выполнено {ok} из {} · {reason}", keys.len()), true)
+    } else {
+        Outcome::Notice(format!("{} · обработано {ok}", action.label()), false)
     }
 }
 
@@ -72,6 +75,11 @@ fn read_smart(disk: &str) -> Outcome {
         }
         Err(e) => return Outcome::Notice(format!("Не удалось прочитать SMART · {e}"), true),
     };
+
+    report(title, smart)
+}
+
+fn report(title: String, smart: linux::Smart) -> Outcome {
     let size = |n| {
         u64::try_from(n)
             .map(bytes)
