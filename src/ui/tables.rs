@@ -153,17 +153,16 @@ impl App {
             c,
             rect(r.right() - 51, r.mid() - 13, 23, 26),
             Icon::Left,
-            Cmd::Table(TableOp::ShiftColumns(false)),
-            "Предыдущий столбец",
-            false,
+            Control::new(
+                "Предыдущий столбец",
+                Cmd::Table(TableOp::ShiftColumns(false)),
+            ),
         );
         self.tool(
             c,
             rect(r.right() - 27, r.mid() - 13, 23, 26),
             Icon::Right,
-            Cmd::Table(TableOp::ShiftColumns(true)),
-            "Следующий столбец",
-            false,
+            Control::new("Следующий столбец", Cmd::Table(TableOp::ShiftColumns(true))),
         );
     }
     pub(super) fn processes(&mut self, c: &mut Canvas, r: Rect) {
@@ -205,9 +204,10 @@ impl App {
                 c,
                 rect(x, bar.mid() - 15, 30, 30),
                 Icon::More,
-                Cmd::Window(WindowOp::Menu(MenuKind::Task)),
-                "Действия с процессом",
-                false,
+                Control::new(
+                    "Действия с процессом",
+                    Cmd::Window(WindowOp::Menu(MenuKind::Task)),
+                ),
             );
             x -= 110;
             self.danger(
@@ -222,18 +222,17 @@ impl App {
                     c,
                     rect(x, bar.mid() - 15, 30, 30),
                     Icon::Info,
-                    Cmd::Dialog(DialogOp::Inspect),
-                    "Графики и сведения · Enter",
-                    false,
+                    Control::new("Графики и сведения · Enter", Cmd::Dialog(DialogOp::Inspect)),
                 );
                 x -= 34;
                 self.tool(
                     c,
                     rect(x, bar.mid() - 15, 30, 30),
                     Icon::Network,
-                    Cmd::Socket(SocketOp::JumpSockets(key)),
-                    "Подключения процесса",
-                    false,
+                    Control::new(
+                        "Подключения процесса",
+                        Cmd::Socket(SocketOp::JumpSockets(key)),
+                    ),
                 );
             } else {
                 c.right(
@@ -247,16 +246,12 @@ impl App {
             self.button(
                 c,
                 rect(x - 214, bar.mid() - 14, 104, 28),
-                "Раскрыть",
-                Cmd::Task(TaskOp::AllBranches(true)),
-                false,
+                Control::new("Раскрыть", Cmd::Task(TaskOp::AllBranches(true))),
             );
             self.button(
                 c,
                 rect(x - 104, bar.mid() - 14, 104, 28),
-                "Свернуть",
-                Cmd::Task(TaskOp::AllBranches(false)),
-                false,
+                Control::new("Свернуть", Cmd::Task(TaskOp::AllBranches(false))),
             );
         } else if groups != View::Map {
             c.right(
@@ -504,9 +499,7 @@ impl App {
             c,
             rect(bar.right() - 46, bar.mid() - 15, 32, 30),
             Icon::Refresh,
-            Cmd::Control(ControlOp::Refresh),
-            "Обновить · F5",
-            false,
+            Control::new("Обновить · F5", Cmd::Control(ControlOp::Refresh)),
         );
         let body = r.inset(1, 0);
         let head = body.with_y(bar.bottom(), HEADER);
@@ -747,9 +740,7 @@ impl App {
                 self.button(
                     c,
                     rect(x, bottom.mid() - 15, 116, 30),
-                    "К процессу",
-                    Cmd::Dialog(DialogOp::JumpProcess(key)),
-                    false,
+                    Control::new("К процессу", Cmd::Dialog(DialogOp::JumpProcess(key))),
                 );
             }
             x -= 43;
@@ -757,9 +748,10 @@ impl App {
                 c,
                 rect(x, bottom.mid() - 15, 34, 30),
                 Icon::Copy,
-                Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
-                "Скопировать строку",
-                false,
+                Control::new(
+                    "Скопировать строку",
+                    Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
+                ),
             );
             c.left(
                 rect(bottom.x + 14, bottom.y, x - bottom.x - 26, bottom.h),
@@ -951,25 +943,27 @@ impl App {
             c,
             rect(head.right() - 54, head.mid() - 14, 28, 28),
             Icon::Copy,
-            Cmd::Control(ControlOp::Copy(if selecting {
-                CopyKind::Rows
-            } else {
-                CopyKind::System
-            })),
-            "Скопировать",
-            false,
+            Control::new(
+                "Скопировать",
+                Cmd::Control(ControlOp::Copy(if selecting {
+                    CopyKind::Rows
+                } else {
+                    CopyKind::System
+                })),
+            ),
         );
         self.tool(
             c,
             rect(head.right() - 23, head.mid() - 14, 28, 28),
             Icon::Close,
-            if selecting {
-                Cmd::Table(TableOp::Deselect)
-            } else {
-                Cmd::Task(TaskOp::Details)
-            },
-            "Закрыть сведения",
-            false,
+            Control::new(
+                "Закрыть сведения",
+                if selecting {
+                    Cmd::Table(TableOp::Deselect)
+                } else {
+                    Cmd::Task(TaskOp::Details)
+                },
+            ),
         );
         let inner = r.inset(15, 0);
         if !selecting {
@@ -1059,17 +1053,18 @@ impl App {
         self.button(
             c,
             rect(inner.x, btn_y + 1, w, 32),
-            if multi {
-                "Действия"
-            } else {
-                "Подробнее"
-            },
-            if multi {
-                Cmd::Window(WindowOp::Menu(MenuKind::Task))
-            } else {
-                Cmd::Dialog(DialogOp::Inspect)
-            },
-            false,
+            Control::new(
+                if multi {
+                    "Действия"
+                } else {
+                    "Подробнее"
+                },
+                if multi {
+                    Cmd::Window(WindowOp::Menu(MenuKind::Task))
+                } else {
+                    Cmd::Dialog(DialogOp::Inspect)
+                },
+            ),
         );
         self.danger(
             c,

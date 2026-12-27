@@ -154,9 +154,11 @@ impl App {
             self.button(
                 c,
                 rect(left, body.y, right - left, 33),
-                &tab.label(d.data.as_deref()),
-                Cmd::Dialog(DialogOp::InspectTab(tab)),
-                tab == d.tab,
+                Control::new(
+                    &tab.label(d.data.as_deref()),
+                    Cmd::Dialog(DialogOp::InspectTab(tab)),
+                )
+                .active(tab == d.tab),
             );
         }
         let content = body.with_y(body.y + 45, body.h - 45);
@@ -190,9 +192,7 @@ impl App {
                     c,
                     rect(x, footer.y, 32, 32),
                     icon,
-                    Cmd::Control(ControlOp::Pause),
-                    hint,
-                    false,
+                    Control::new(hint, Cmd::Control(ControlOp::Pause)),
                 );
                 x += 41;
             }

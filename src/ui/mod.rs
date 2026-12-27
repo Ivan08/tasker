@@ -2,6 +2,7 @@ use crate::work::{Outcome, Work};
 mod canvas;
 mod charts;
 mod commands;
+mod controls;
 mod curve;
 mod events;
 mod icons;
@@ -23,6 +24,7 @@ mod tests;
 
 use canvas::*;
 use commands::*;
+use controls::Control;
 use icons::Icon;
 use inspect::{Inspection, ProcessTab};
 use std::collections::{HashMap, HashSet};

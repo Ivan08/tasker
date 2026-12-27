@@ -450,9 +450,7 @@ impl App {
             c,
             rect(r.right() - 27, r.y + 14, 30, 30),
             Icon::Close,
-            Cmd::Dialog(DialogOp::Cancel),
-            "Закрыть · Esc",
-            false,
+            Control::new("Закрыть · Esc", Cmd::Dialog(DialogOp::Cancel)),
         );
         c.fill(rect(area.x + 1, r.y + 56, area.w - 2, 1), t.border);
         let body = rect(r.x, r.y + 69, r.w, r.h - 134);
@@ -499,16 +497,15 @@ impl App {
                 self.button(
                     c,
                     rect(r.right() - 248, r.bottom() - 54, 127, 33),
-                    "Скопировать",
-                    Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
-                    false,
+                    Control::new(
+                        "Скопировать",
+                        Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
+                    ),
                 );
                 self.button(
                     c,
                     rect(r.right() - 111, r.bottom() - 54, 111, 33),
-                    "Закрыть",
-                    Cmd::Dialog(DialogOp::Cancel),
-                    true,
+                    Control::new("Закрыть", Cmd::Dialog(DialogOp::Cancel)).active(true),
                 );
                 return;
             }
@@ -545,13 +542,14 @@ impl App {
                 self.button(
                     c,
                     rect(body.right() - 125, body.y, 125, 30),
-                    if selected.len() == self.snap.system.cores.len() {
-                        "Снять все"
-                    } else {
-                        "Выбрать все"
-                    },
-                    Cmd::Process(ProcessOp::AllCpus),
-                    false,
+                    Control::new(
+                        if selected.len() == self.snap.system.cores.len() {
+                            "Снять все"
+                        } else {
+                            "Выбрать все"
+                        },
+                        Cmd::Process(ProcessOp::AllCpus),
+                    ),
                 );
                 let grid = body.with_y(body.y + 42, body.h - 42);
                 let cols = 8;
@@ -581,9 +579,8 @@ impl App {
                     self.button(
                         c,
                         cell,
-                        &label,
-                        Cmd::Process(ProcessOp::CpuId(cpu)),
-                        selected.contains(&cpu),
+                        Control::new(&label, Cmd::Process(ProcessOp::CpuId(cpu)))
+                            .active(selected.contains(&cpu)),
                     );
                 }
                 self.scrollbar(c, Scroll::Inspect);
@@ -593,16 +590,15 @@ impl App {
                 self.button(
                     c,
                     rect(r.right() - 248, r.bottom() - 54, 127, 33),
-                    "Скопировать",
-                    Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
-                    false,
+                    Control::new(
+                        "Скопировать",
+                        Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
+                    ),
                 );
                 self.button(
                     c,
                     rect(r.right() - 111, r.bottom() - 54, 111, 33),
-                    "Закрыть",
-                    Cmd::Dialog(DialogOp::Cancel),
-                    true,
+                    Control::new("Закрыть", Cmd::Dialog(DialogOp::Cancel)).active(true),
                 );
                 return;
             }
@@ -637,9 +633,7 @@ impl App {
                 self.button(
                     c,
                     rect(r.right() - 110, r.bottom() - 55, 110, 33),
-                    "Закрыть",
-                    Cmd::Dialog(DialogOp::Cancel),
-                    true,
+                    Control::new("Закрыть", Cmd::Dialog(DialogOp::Cancel)).active(true),
                 );
                 return;
             }
@@ -647,15 +641,17 @@ impl App {
         self.button(
             c,
             rect(r.right() - 258, r.bottom() - 53, 102, 34),
-            "Отмена",
-            Cmd::Dialog(DialogOp::Cancel),
-            false,
+            Control::new("Отмена", Cmd::Dialog(DialogOp::Cancel)),
         );
         let b = rect(r.right() - 145, r.bottom() - 53, 145, 34);
         if destructive {
             self.danger(c, b, button, Cmd::Dialog(DialogOp::Confirm));
         } else {
-            self.button(c, b, button, Cmd::Dialog(DialogOp::Confirm), true);
+            self.button(
+                c,
+                b,
+                Control::new(button, Cmd::Dialog(DialogOp::Confirm)).active(true),
+            );
         }
     }
 }
