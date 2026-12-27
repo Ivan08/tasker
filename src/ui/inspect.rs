@@ -322,9 +322,7 @@ impl App {
             c.text(
                 value,
                 &s,
-                size,
-                true,
-                Align::Right,
+                TextStyle::new(size, true, Align::Right),
                 if m.value.is_some() { t.text } else { t.muted },
             );
         }
@@ -364,9 +362,7 @@ impl App {
                     c.text(
                         head.with_x(right - w, w),
                         &text,
-                        12,
-                        true,
-                        Align::Right,
+                        TextStyle::new(12, true, Align::Right),
                         t.text,
                     );
                     c.icon(arrow, rect(right - w - 17, head.mid() - 7, 14, 14), col);
@@ -378,9 +374,7 @@ impl App {
                 c.text(
                     head.with_x(head.cx(), head.w / 2),
                     &text,
-                    size,
-                    true,
-                    Align::Right,
+                    TextStyle::new(size, true, Align::Right),
                     if m.value.is_some() { color } else { t.muted },
                 );
                 right -= c.measure(&text, size, true) + 10;

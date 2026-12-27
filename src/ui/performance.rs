@@ -1126,9 +1126,7 @@ impl App {
             c.text(
                 rect(b.right() - vwidth - 11, b.y + 6, vwidth, 20),
                 &value,
-                13,
-                true,
-                Align::Right,
+                TextStyle::new(13, true, Align::Right),
                 color,
             );
             let r = rect(b.x + 9, b.y + 33, b.w - 18, b.h - 43);

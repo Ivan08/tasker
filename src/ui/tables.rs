@@ -43,7 +43,7 @@ fn header(c: &mut Canvas, r: Rect, label: &str, right: bool, active: bool, down:
     let align = if right { Align::Right } else { Align::Left };
     let x = if right { r.x + 5 } else { r.x + 10 };
     let text = rect(x, r.y, r.right() - x - if active { 22 } else { 8 }, r.h);
-    c.text(text, label, 12, true, align, col);
+    c.text(text, label, TextStyle::new(12, true, align), col);
     if active {
         let x = if right {
             r.right() - 19
@@ -81,9 +81,7 @@ fn empty(c: &mut Canvas, area: Rect, text: &str, sub: &str) {
     c.text(
         area.with_y(area.mid() + 18, 25),
         sub,
-        13,
-        false,
-        Align::Center,
+        TextStyle::new(13, false, Align::Center),
         c.t.muted,
     );
 }
@@ -136,9 +134,7 @@ fn name_cell(
     c.text(
         rect(x, r.y, w, r.h),
         name,
-        13,
-        count > 1 || owner_group,
-        Align::Left,
+        TextStyle::new(13, count > 1 || owner_group, Align::Left),
         t.text,
     );
     if count > 1 || owner_group {
@@ -460,13 +456,15 @@ impl App {
                 c.text(
                     cell.inset(9, 0),
                     &s,
-                    13,
-                    amount > 0.8,
-                    if col.right() {
-                        Align::Right
-                    } else {
-                        Align::Left
-                    },
+                    TextStyle::new(
+                        13,
+                        amount > 0.8,
+                        if col.right() {
+                            Align::Right
+                        } else {
+                            Align::Left
+                        },
+                    ),
                     color,
                 );
             }
@@ -699,13 +697,15 @@ impl App {
                 c.text(
                     cell.inset(9, 0),
                     &s,
-                    13,
-                    matches!(col, SocketColumn::Port | SocketColumn::PeerPort),
-                    if col.right() {
-                        Align::Right
-                    } else {
-                        Align::Left
-                    },
+                    TextStyle::new(
+                        13,
+                        matches!(col, SocketColumn::Port | SocketColumn::PeerPort),
+                        if col.right() {
+                            Align::Right
+                        } else {
+                            Align::Left
+                        },
+                    ),
                     color,
                 );
             }
