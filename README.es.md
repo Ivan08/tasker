@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [English](README.en.md) · **Español**
 
-[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Descargar Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Versiones](https://github.com/Ivan08/tasker/releases) · [Pruebas y mediciones](docs/quality.es.md)
+[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) [![Codefactor](https://github.com/Ivan08/tasker/actions/workflows/codefactor.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/codefactor.yml) &nbsp; [Descargar Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Versiones](https://github.com/Ivan08/tasker/releases) · [Pruebas y mediciones](docs/quality.es.md)
 
 Identifica qué proceso consume recursos, observa cómo cambia la carga de cada dispositivo y descubre qué programa ocupa un puerto. Tasker se distribuye en **un único ejecutable de 4,11 MiB para Linux x86‑64**. Funciona con Wayland y X11 y ofrece un resumen en la terminal. La interfaz de la aplicación está en ruso.
 
@@ -54,7 +54,9 @@ El uso de CPU del proceso se expresa como porcentaje de la capacidad total de to
 
 «Все графики» reúne todos los dispositivos en una cuadrícula. En ventanas estrechas, busca el botón con cuatro cuadrados. Haz clic en una tarjeta para ver los detalles. Puedes desplazarte o buscar entre CPU lógicas y tiempo del núcleo del sistema, RAM, espacio de intercambio, GPU, discos, interfaces de red y baterías.
 
-Las gráficas abarcan 60 segundos. Con un intervalo de 500 ms se obtienen hasta 120 muestras por minuto. Las líneas se desplazan suavemente entre mediciones, por lo que el extremo derecho puede ir un intervalo por detrás de las cifras. Las interrupciones de más de seis segundos quedan visibles. Con la ventana minimizada, el programa conserva el historial del sistema y del proceso seleccionado sin redibujar la ventana, con intervalos de al menos un segundo. La pausa detiene la recopilación de datos.
+Las gráficas abarcan 60 segundos. Con un intervalo de 500 ms se obtienen hasta 120 muestras por minuto. Las cifras se actualizan al recibir cada muestra. Para que las líneas se desplacen con fluidez, Tasker muestra las curvas con un retraso de un intervalo de muestreo más 100 ms para la recopilación de datos. Esto también se aplica a las miniaturas y a las gráficas de cada proceso. Las interrupciones de más de seis segundos quedan visibles.
+
+Con la ventana minimizada, el programa conserva el historial del sistema y del proceso seleccionado sin redibujar la ventana, con intervalos de al menos un segundo. La pausa detiene la recopilación de datos.
 
 ![Actividad de NVIDIA durante cargas consecutivas de NVENC y CUDA](docs/gpu.png)
 
@@ -63,7 +65,7 @@ Las gráficas abarcan 60 segundos. Con un intervalo de 500 ms se obtienen hasta 
 
 - En la vista por núcleos, pulsa P o E en la leyenda para filtrar los núcleos de una CPU híbrida. Vuelve a pulsar para quitar el filtro. Las etiquetas aparecen cuando Linux publica ambas listas. Los sensores muestran temperaturas, frecuencias y potencia disponibles. Los identificadores físicos de [coretemp](https://docs.kernel.org/hwmon/coretemp.html) pueden diferir de los números de CPU lógica.
 - Cada GPU tiene pestañas de resumen, sensores y procesos. Según el controlador, se muestran uso de GPU y VRAM, frecuencias, temperatura, potencia, codificación y descodificación de vídeo, ventilador y datos de PCIe. Haz clic en un cliente de la GPU para ir a su proceso.
-- **NVIDIA**. Tasker lee la [telemetría RUSD](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/595.112.07/src/common/sdk/nvidia/inc/class/cl00de.h) sin NVML ni `nvidia-smi`. La línea rosa representa el motor más ocupado y la azul, el porcentaje de VRAM en uso. NVENC puede estar activo aunque el motor gráfico esté inactivo. El uso por PID se estima a partir de las muestras que ofrece el controlador. Se omiten los formatos desconocidos.
+- **NVIDIA**. Tasker lee la [telemetría RUSD](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/595.112.07/src/common/sdk/nvidia/inc/class/cl00de.h) sin NVML ni `nvidia-smi`. La línea rosa representa el motor más ocupado y la azul, el porcentaje de VRAM en uso. NVENC puede estar activo aunque el motor gráfico esté inactivo. Tasker estima el uso de cada proceso a partir del último grupo de muestras del controlador. El valor puede repetirse si Tasker consulta los datos con más frecuencia de la que los actualiza el controlador. Se omiten los formatos desconocidos.
 - **Intel y AMD**. Se utilizan sysfs, hwmon y [estadísticas DRM](https://docs.kernel.org/gpu/drm-usage-stats.html). En i915, «Вне RC6» mide el tiempo fuera del reposo profundo. «Макс. по DRM» indica la actividad del motor más ocupado entre los clientes visibles. Los búferes compartidos pueden contabilizarse varias veces. Las GPU integradas pueden usar la RAM del sistema.
 - La tabla de procesos muestra el uso máximo disponible entre motores y tarjetas y suma la memoria de GPU. Se omiten las tarjetas con estado `suspended`. Se han probado físicamente Intel Iris Xe y NVIDIA GeForce RTX 3080 Ti Laptop con el controlador 595.112.07. Las pruebas de AMD utilizan datos simulados.
 - Los datos SMART de NVMe se leen bajo demanda. El núcleo puede restringir el acceso al controlador. Las demás métricas del disco siguen disponibles de forma independiente.
@@ -127,6 +129,7 @@ make install
 | `make install` | Instala o actualiza en `~/.local` con lanzador e icono |
 | `make install-bin` | Instala un `dist/tasker` ya compilado |
 | `make uninstall` | Elimina el programa instalado, el lanzador y el icono |
+| [`make codefactor`](CONTRIBUTING.md) | Analiza todo el código Rust y las pruebas. Obligatorio para integrar cambios en `main` |
 | `make clean` | Elimina los resultados de compilación, los informes locales y los archivos del paquete. Conserva la copia instalada |
 | `make help` | Muestra todos los objetivos, incluidas las pruebas, la cobertura y las mediciones |
 

@@ -34,51 +34,53 @@ impl Action {
         // cannot redirect pidfd_send_signal. No PID-only kill fallback.
         let fd = pidfd(key)?;
         match self {
-            Self::Nice(value) => {
-                if !(-20..=19).contains(value) {
-                    return Err(io::Error::other("Допустимый nice от −20 до 19"));
-                }
-                each_thread(key, |tid| {
-                    // SAFETY: Linux setpriority accepts a TID and a validated nice value.
-                    check(unsafe { libc::setpriority(libc::PRIO_PROCESS, tid, *value) })
-                })
-            }
-            Self::Affinity(cpus) => {
-                if cpus.is_empty() || cpus.iter().any(|&v| v >= libc::CPU_SETSIZE as u32) {
-                    return Err(io::Error::other("Выберите доступные ядра"));
-                }
-                // SAFETY: zero is a valid empty cpu_set_t, indices were checked above.
-                let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
-                for &cpu in cpus {
-                    unsafe { libc::CPU_SET(cpu as usize, &mut mask) };
-                }
-                each_thread(key, |tid| {
-                    // SAFETY: mask is initialized and lives through the syscall.
-                    check(unsafe { libc::sched_setaffinity(tid as i32, size_of_val(&mask), &mask) })
-                })
-            }
-            other => {
-                let signal = match other {
-                    Self::Terminate => libc::SIGTERM,
-                    Self::Kill => libc::SIGKILL,
-                    Self::Suspend => libc::SIGSTOP,
-                    Self::Resume => libc::SIGCONT,
-                    _ => unreachable!(),
-                };
-                // SAFETY: fd is an open pidfd, info is null, flags are zero.
-                let rc = unsafe {
-                    libc::syscall(
-                        libc::SYS_pidfd_send_signal,
-                        fd.as_raw_fd(),
-                        signal,
-                        std::ptr::null::<libc::siginfo_t>(),
-                        0,
-                    )
-                };
-                check(rc as i32)
-            }
+            Self::Nice(value) => set_nice(key, *value),
+            Self::Affinity(cpus) => set_affinity(key, cpus),
+            Self::Terminate => send_signal(fd, libc::SIGTERM),
+            Self::Kill => send_signal(fd, libc::SIGKILL),
+            Self::Suspend => send_signal(fd, libc::SIGSTOP),
+            Self::Resume => send_signal(fd, libc::SIGCONT),
         }
     }
+}
+
+fn set_nice(key: ProcessKey, value: i32) -> io::Result<()> {
+    if !(-20..=19).contains(&value) {
+        return Err(io::Error::other("Допустимый nice от −20 до 19"));
+    }
+    each_thread(key, |tid| {
+        // SAFETY: Linux setpriority accepts a TID and a validated nice value.
+        check(unsafe { libc::setpriority(libc::PRIO_PROCESS, tid, value) })
+    })
+}
+
+fn set_affinity(key: ProcessKey, cpus: &[u32]) -> io::Result<()> {
+    if cpus.is_empty() || cpus.iter().any(|&v| v >= libc::CPU_SETSIZE as u32) {
+        return Err(io::Error::other("Выберите доступные ядра"));
+    }
+    // SAFETY: zero is a valid empty cpu_set_t, indices were checked above.
+    let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    for &cpu in cpus {
+        unsafe { libc::CPU_SET(cpu as usize, &mut mask) };
+    }
+    each_thread(key, |tid| {
+        // SAFETY: mask is initialized and lives through the syscall.
+        check(unsafe { libc::sched_setaffinity(tid as i32, size_of_val(&mask), &mask) })
+    })
+}
+
+fn send_signal(fd: OwnedFd, signal: i32) -> io::Result<()> {
+    // SAFETY: fd is an open pidfd, info is null, flags are zero.
+    let rc = unsafe {
+        libc::syscall(
+            libc::SYS_pidfd_send_signal,
+            fd.as_raw_fd(),
+            signal,
+            std::ptr::null::<libc::siginfo_t>(),
+            0,
+        )
+    };
+    check(rc as i32)
 }
 
 fn check(result: i32) -> io::Result<()> {

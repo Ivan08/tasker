@@ -1,24 +1,12 @@
 //! One bounded sampling request and one result. A byte on a local socket
 //! wakes the display loop, so an idle/paused window never polls on a timer.
 use crate::ui::App;
-use std::io::{self, Read, Write};
+use std::io;
 use std::os::fd::{AsRawFd, RawFd};
-use std::os::unix::net::UnixStream;
-use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError};
 use std::time::{Duration, Instant};
-use tasker::linux::{SamplePlan, Sampler, Snapshot};
-
-use crate::work::{Outcome, Work};
-
-enum Job {
-    Sample(SamplePlan),
-    Work(u64, Work),
-    Suspend,
-}
-enum Reply {
-    Frame(io::Result<Box<Snapshot>>, bool),
-    Done(u64, Outcome),
-}
+use tasker::linux::Snapshot;
+mod worker;
+use worker::{Job, Reply, Worker};
 
 pub struct Runtime {
     pub app: App,
@@ -26,10 +14,8 @@ pub struct Runtime {
     pub height: u32,
     pub scale: f32,
     pub visible: bool,
-    jobs: SyncSender<Job>,
-    results: Receiver<Reply>,
+    worker: Worker,
     suspended: bool,
-    wake: UnixStream,
     busy: bool,
     next: Instant,
     warmup: bool,
@@ -38,35 +24,9 @@ pub struct Runtime {
 
 impl Runtime {
     pub fn new(app: App) -> io::Result<Self> {
-        let (jobs, rx) = mpsc::sync_channel::<Job>(1);
-        let (sender, results) = mpsc::sync_channel(1);
-        let (wake, mut tx) = UnixStream::pair()?;
-        wake.set_nonblocking(true)?;
-        std::thread::Builder::new()
-            .name("tasker-sample".into())
-            .spawn(move || {
-                let mut sampler = Sampler::default();
-                while let Ok(job) = rx.recv() {
-                    let result = match job {
-                        Job::Sample(plan) => {
-                            Reply::Frame(sampler.sample_plan(plan).map(Box::new), plan.history_only)
-                        }
-                        Job::Work(id, work) => Reply::Done(id, work.run()),
-                        Job::Suspend => {
-                            sampler.suspend();
-                            continue;
-                        }
-                    };
-                    if sender.send(result).is_err() || tx.write_all(&[1]).is_err() {
-                        break;
-                    }
-                }
-            })?;
         let mut rt = Self {
             app,
-            jobs,
-            results,
-            wake,
+            worker: Worker::start()?,
             suspended: false,
             busy: false,
             next: Instant::now(),
@@ -110,53 +70,40 @@ impl Runtime {
         let now = Instant::now();
         self.app.tick(now);
         if self.busy {
-            let mut byte = [0];
-            match self.wake.read(&mut byte) {
-                Ok(0) => return Err(io::Error::other("Поток сбора данных остановился")),
-                Ok(_) => {
-                    self.busy = false;
-                    match self.results.try_recv() {
-                        Ok(Reply::Frame(result, history_only)) => {
-                            match result {
-                                Ok(snap) if !self.app.paused || self.manual || self.warmup => {
-                                    if history_only || snap.page != self.app.page {
-                                        self.app.record_background(&snap)
-                                    } else {
-                                        self.app.accept(*snap)
-                                    }
-                                }
-                                Ok(_) => {}
-                                Err(e) => self.app.sample_failed(e.to_string()),
-                            }
-                            self.warmup = false;
-                        }
-                        Ok(Reply::Done(id, outcome)) => self.app.completed(id, outcome),
-                        Err(TryRecvError::Disconnected) => {
-                            return Err(io::Error::other("Поток сбора данных закрыт"));
-                        }
-                        Err(TryRecvError::Empty) => {}
-                    }
-                }
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                    ) => {}
-                Err(e) => return Err(e),
+            let Some(reply) = self.worker.receive()? else {
+                return Ok(());
+            };
+            self.busy = false;
+            match reply {
+                Reply::Frame(result, history_only) => self.frame(result, history_only),
+                Reply::Done(id, outcome) => self.app.completed(id, outcome),
             }
         }
-        let disconnected = || io::Error::other("Нет связи с потоком сбора");
-        if !self.busy
-            && let Some((id, work)) = self.app.pending.take()
-        {
-            self.jobs
-                .send(Job::Work(id, work))
-                .map_err(|_| disconnected())?;
+        self.schedule(now)
+    }
+
+    fn frame(&mut self, result: io::Result<Box<Snapshot>>, history_only: bool) {
+        match result {
+            Ok(snap) if !self.app.paused || self.manual || self.warmup => {
+                if history_only || snap.page != self.app.page {
+                    self.app.record_background(&snap)
+                } else {
+                    self.app.accept(*snap)
+                }
+            }
+            Ok(_) => {}
+            Err(e) => self.app.sample_failed(e.to_string()),
+        }
+        self.warmup = false;
+    }
+
+    fn schedule(&mut self, now: Instant) -> io::Result<()> {
+        if let Some((id, work)) = self.app.pending.take() {
+            self.worker.send(Job::Work(id, work))?;
             self.busy = true;
-        } else if !self.busy && (self.app.refresh || (!self.app.paused && now >= self.next)) {
-            self.jobs
-                .send(Job::Sample(self.app.plan(!self.visible)))
-                .map_err(|_| disconnected())?;
+        } else if self.app.refresh || (!self.app.paused && now >= self.next) {
+            self.worker
+                .send(Job::Sample(self.app.plan(!self.visible)))?;
             self.suspended = false;
             self.busy = true;
             self.manual = self.app.refresh;
@@ -169,8 +116,8 @@ impl Runtime {
                 self.app.interval
             };
             self.next = now + Duration::from_millis(ms);
-        } else if !self.busy && !self.suspended && self.app.paused {
-            self.jobs.send(Job::Suspend).map_err(|_| disconnected())?;
+        } else if !self.suspended && self.app.paused {
+            self.worker.send(Job::Suspend)?;
             self.suspended = true;
         }
         Ok(())
@@ -209,22 +156,12 @@ impl Runtime {
             let duration = t.saturating_duration_since(Instant::now());
             duration.as_micros().div_ceil(1000).min(i32::MAX as u128) as i32
         });
+
+        let events = libc::POLLIN | if write { libc::POLLOUT } else { 0 };
         let mut fds = [
-            libc::pollfd {
-                fd: display,
-                events: libc::POLLIN | if write { libc::POLLOUT } else { 0 },
-                revents: 0,
-            },
-            libc::pollfd {
-                fd: self.wake.as_raw_fd(),
-                events: libc::POLLIN,
-                revents: 0,
-            },
-            libc::pollfd {
-                fd: paste.unwrap_or(-1),
-                events: libc::POLLIN,
-                revents: 0,
-            },
+            poll_fd(display, events),
+            poll_fd(self.worker.wake.as_raw_fd(), libc::POLLIN),
+            poll_fd(paste.unwrap_or(-1), libc::POLLIN),
         ];
         // SAFETY: fds contains initialized pollfd structures for the full call.
         if unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as _, ms) } < 0 {
@@ -237,5 +174,13 @@ impl Runtime {
             return Err(io::Error::other("Дисплей отключён"));
         }
         Ok(fds[0].revents)
+    }
+}
+
+fn poll_fd(fd: RawFd, events: i16) -> libc::pollfd {
+    libc::pollfd {
+        fd,
+        events,
+        revents: 0,
     }
 }
