@@ -96,7 +96,7 @@ impl App {
         let pad = if r.w < 980 { 10 } else { 16 };
         // Most of the window will be covered by opaque panels. Clear only
         // chrome, margins and gaps instead of writing every pixel twice.
-        if self.page == Page::Performance && self.all_charts {
+        if self.page == Page::Performance && self.views.all_charts {
             c.fill(r, t.bg);
         } else {
             c.fill(r.with_y(0, 120), t.bg);
@@ -120,7 +120,7 @@ impl App {
         } else {
             match self.page {
                 Page::Processes => {
-                    if self.overview && area.h >= 438 {
+                    if self.views.overview && area.h >= 438 {
                         let h = if area.h >= 600 { 135 } else { 111 };
                         c.fill(area.with_y(area.y + h - 12, 36), t.bg);
                         self.summary(c, area.with_y(area.y, h));
@@ -253,7 +253,7 @@ impl App {
             t.surface,
             if self.searching || filtered {
                 t.accent
-            } else if r.contains(self.pointer) {
+            } else if r.contains(self.input.pointer) {
                 t.subtle
             } else {
                 t.border
@@ -333,9 +333,9 @@ impl App {
                     Cmd::Details,
                     "Сведения о системе или процессе",
                     if r.w >= 970 {
-                        self.details
+                        self.views.details
                     } else {
-                        self.drawer
+                        self.views.drawer
                     },
                 );
                 right -= 38;
@@ -439,18 +439,18 @@ impl App {
                 );
             }
             Page::Performance => {
-                if r.w >= 910 || self.all_charts {
+                if r.w >= 910 || self.views.all_charts {
                     right -= 134;
                     self.button(
                         c,
                         rect(right + 6, r.mid() - 16, 128, 32),
-                        if self.all_charts {
+                        if self.views.all_charts {
                             "К устройству"
                         } else {
                             "Все графики"
                         },
                         Cmd::AllCharts,
-                        self.all_charts,
+                        self.views.all_charts,
                     );
                 } else {
                     right -= 39;
@@ -463,9 +463,9 @@ impl App {
                         false,
                     );
                 }
-                if !self.all_charts {
+                if !self.views.all_charts {
                     if self.history.selected == Device::Cpu {
-                        if self.cpu_view != CpuView::Sensors {
+                        if self.views.cpu_view != CpuView::Sensors {
                             right -= 40;
                             self.tool(
                                 c,
@@ -473,7 +473,7 @@ impl App {
                                 Icon::Activity,
                                 Cmd::Kernel,
                                 "Показывать время ядра ОС",
-                                self.kernel,
+                                self.views.kernel,
                             );
                         } else {
                             right -= 40;
@@ -489,7 +489,7 @@ impl App {
                                 rect(right, r.mid() - 16, width - 6, 32),
                                 label,
                                 Cmd::CpuView(view),
-                                self.cpu_view == view,
+                                self.views.cpu_view == view,
                             );
                         }
                     }
@@ -517,7 +517,7 @@ impl App {
                                 rect(right, r.mid() - 16, width - 6, 32),
                                 label,
                                 Cmd::GpuView(view),
-                                self.gpu_view == view,
+                                self.views.gpu_view == view,
                             );
                         }
                     }

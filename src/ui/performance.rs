@@ -418,7 +418,7 @@ impl App {
         if !devices.iter().any(|(key, _)| *key == self.history.selected) {
             self.history.set_device(devices[0].0.clone());
         }
-        if self.all_charts {
+        if self.views.all_charts {
             return self.chart_overview(c, r, &devices);
         }
         let width = (r.w * 22 / 100).clamp(225, 340);
@@ -499,7 +499,7 @@ impl App {
         match key {
             Device::Cpu => (
                 self.history.line(Series::Cpu),
-                if self.kernel {
+                if self.views.kernel {
                     self.history.line(Series::Kernel)
                 } else {
                     None
@@ -677,11 +677,11 @@ impl App {
             format!("{} · Выбрать устройство", info.model),
         );
         let body = r.with_y(title.bottom() + 12, r.bottom() - title.bottom() - 12);
-        if key == Device::Cpu && self.cpu_view == CpuView::Sensors {
+        if key == Device::Cpu && self.views.cpu_view == CpuView::Sensors {
             return self.sensor_grid(c, &key, body);
         }
         if let Device::Gpu(id) = &key {
-            match self.gpu_view {
+            match self.views.gpu_view {
                 GpuView::Sensors => return self.gpu_sensors(c, id, body),
                 GpuView::Processes => return self.gpu_processes(c, id, body),
                 GpuView::Overview => {}
@@ -693,7 +693,7 @@ impl App {
         } else {
             4
         };
-        let show_cores = key == Device::Cpu && self.cpu_view == CpuView::Cores;
+        let show_cores = key == Device::Cpu && self.views.cpu_view == CpuView::Cores;
         let mut stats = device_stats(&key, &self.snap.system).unwrap_or_default();
         if compact && show_cores {
             stats.truncate(stats_cols as usize);
@@ -844,8 +844,8 @@ impl App {
             t.muted,
         );
         if hit
-            && let Some((p, x, y)) = plot.nearest(c, one.or(two), self.pointer.0)
-            && (self.pointer.0 - x).abs() <= (r.w * self.interval as i32 / 60000).max(10)
+            && let Some((p, x, y)) = plot.nearest(c, one.or(two), self.input.pointer.0)
+            && (self.input.pointer.0 - x).abs() <= (r.w * self.interval as i32 / 60000).max(10)
         {
             let diff = now.saturating_duration_since(p.at).as_secs_f64();
             let text = format!("−{diff:.1} с     {}", info.unit.display(p.value));
@@ -869,9 +869,9 @@ impl App {
         let hybrid = cores.iter().any(|c| c.kind == CoreKind::Performance)
             && cores.iter().any(|c| c.kind == CoreKind::Efficiency);
         if !hybrid {
-            self.core_filter = CoreKind::Unknown;
+            self.views.core_filter = CoreKind::Unknown;
         }
-        let filter = self.core_filter;
+        let filter = self.views.core_filter;
         let visible = |c: &&linux::Cpu| filter == CoreKind::Unknown || c.kind == filter;
         let n = cores.iter().filter(visible).count().max(1) as i32;
         let cols =
@@ -897,7 +897,7 @@ impl App {
             if row < 0 || b.bottom() > r.bottom() + 2 {
                 continue;
             }
-            let hot = b.contains(self.pointer);
+            let hot = b.contains(self.input.pointer);
             let color = if hybrid && cpu.kind == CoreKind::Efficiency {
                 t.green
             } else {
@@ -919,7 +919,7 @@ impl App {
                 seconds: SECONDS,
                 max: 100.,
             };
-            let kernel = if self.kernel {
+            let kernel = if self.views.kernel {
                 self.history.line(Series::CoreKernel(cpu.id))
             } else {
                 None
@@ -987,7 +987,7 @@ impl App {
             c.left(legend.with_x(x + 15, 105), "Загрузка", 12, t.label);
             x += 96;
         }
-        if self.kernel {
+        if self.views.kernel {
             c.dot(x + 6, legend.mid(), 3., t.violet);
             c.left(legend.with_x(x + 16, 110), "Время ядра", 12, t.label);
             x += 105;
@@ -1069,7 +1069,7 @@ impl App {
             let in_row = cols.min(n - (i as i32 / cols) * cols);
             let w = (area.w - 5) / in_row;
             let b = rect(area.x + col * w, area.y + row * height, w - 10, height - 10);
-            let hot = b.contains(self.pointer);
+            let hot = b.contains(self.input.pointer);
             let (limit, color) = match kind {
                 Sensor::PackageTemp
                 | Sensor::CoreTemp(..)
@@ -1139,8 +1139,8 @@ impl App {
             chart.draw(c, (Some(series), color), (None, 0), (3, 6));
             let mut tip = format!("{label}   ·   Пик {}", kind.display(peak));
             if hot
-                && let Some((point, x, y)) = chart.nearest(c, Some(series), self.pointer.0)
-                && (self.pointer.0 - x).abs() <= (r.w * self.interval as i32 / 60000).max(8)
+                && let Some((point, x, y)) = chart.nearest(c, Some(series), self.input.pointer.0)
+                && (self.input.pointer.0 - x).abs() <= (r.w * self.interval as i32 / 60000).max(8)
             {
                 c.marker(r, x, y, color);
                 tip = format!(
@@ -1175,7 +1175,7 @@ impl App {
         clients.sort_by(|(p, a), (q, b)| {
             let load = b.busy.unwrap_or(-1.).total_cmp(&a.busy.unwrap_or(-1.));
             let memory = b.memory.cmp(&a.memory);
-            if self.gpu_by_load {
+            if self.views.gpu_by_load {
                 load.then(memory)
             } else {
                 memory.then(load)
@@ -1198,8 +1198,8 @@ impl App {
         c.strong(name, "Процесс", 13, t.label);
         c.right(pid, "PID", 12, t.label);
         for (b, label, active) in [
-            (gpu, "Загрузка GPU", self.gpu_by_load),
-            (mem, "Память GPU", !self.gpu_by_load),
+            (gpu, "Загрузка GPU", self.views.gpu_by_load),
+            (mem, "Память GPU", !self.views.gpu_by_load),
         ] {
             if !active {
                 self.hit(b, Cmd::GpuSort, "Сортировать по убыванию");
@@ -1234,7 +1234,7 @@ impl App {
             };
             let y = body.y + i as i32 * step;
             let r = body.with_y(y, step);
-            let bg = if r.contains(self.pointer) {
+            let bg = if r.contains(self.input.pointer) {
                 t.hover
             } else {
                 t.surface

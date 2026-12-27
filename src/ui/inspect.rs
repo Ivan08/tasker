@@ -118,7 +118,7 @@ impl App {
         self.history.set_process(Some(key));
         self.history.record_process(&self.snap);
         self.scroll.remove(&Scroll::Inspect);
-        self.last_click = None;
+        self.input.last_click = None;
         self.dirty = true;
     }
 
@@ -338,7 +338,7 @@ impl App {
             let bottom = area.y + (i / 2 + 1) * (area.h + gap) / 3 - gap;
             let b = rect(area.x + i % 2 * (width + gap), y, width, bottom - y);
             let (icon, color) = m.style(t);
-            let hot = b.contains(self.pointer);
+            let hot = b.contains(self.input.pointer);
             let compact = b.h < 113;
             let pad = if compact { 8 } else { 12 };
             c.panel(
@@ -415,9 +415,9 @@ impl App {
                     (if compact { 2 } else { 3 }, 6),
                 );
                 if hot {
-                    if graph.contains(self.pointer)
-                        && let Some((p, x, y)) = plot.nearest(c, one, self.pointer.0)
-                        && (x - self.pointer.0).abs()
+                    if graph.contains(self.input.pointer)
+                        && let Some((p, x, y)) = plot.nearest(c, one, self.input.pointer.0)
+                        && (x - self.input.pointer.0).abs()
                             <= (graph.w * self.interval as i32 / 60000).max(8)
                     {
                         let second = two

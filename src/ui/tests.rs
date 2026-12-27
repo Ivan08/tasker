@@ -112,7 +112,7 @@ fn gpu_navigation_search_and_client_jump() {
         for view in [GpuView::Overview, GpuView::Sensors, GpuView::Processes] {
             paint(&mut app, w, h, scale);
             click(&mut app, Cmd::GpuView(view));
-            assert_eq!(app.gpu_view, view);
+            assert_eq!(app.views.gpu_view, view);
         }
         app.execute(Cmd::Light);
     }
@@ -225,7 +225,7 @@ fn hybrid_core_filter_can_be_cleared() {
     for &(w, h) in &[(740, 495), (1360, 850)] {
         paint(&mut app, w, h, 1.);
         click(&mut app, Cmd::CoreFilter(CoreKind::Efficiency));
-        assert_eq!(app.core_filter, CoreKind::Efficiency);
+        assert_eq!(app.views.core_filter, CoreKind::Efficiency);
         paint(&mut app, w, h, 1.);
         assert!(
             !app.hits
@@ -233,7 +233,7 @@ fn hybrid_core_filter_can_be_cleared() {
                 .any(|h| h.cmd == Cmd::Chart && h.tip.starts_with("CPU 0 "))
         );
         click(&mut app, Cmd::CoreFilter(CoreKind::Efficiency));
-        assert_eq!(app.core_filter, CoreKind::Unknown);
+        assert_eq!(app.views.core_filter, CoreKind::Unknown);
     }
 }
 
@@ -265,7 +265,7 @@ fn title_click_drag_and_controls_are_distinct() {
     app.accept(frame(app.page));
     paint(&mut app, 1360, 850, 1.);
     for (x, y) in [(31, 24), (334, 26), (947, 27)] {
-        app.last_click = None;
+        app.input.last_click = None;
         app.motion(x, y);
         app.press(1, Mods::default());
         assert!(app.out.is_empty());
@@ -295,7 +295,7 @@ fn title_click_drag_and_controls_are_distinct() {
 #[test]
 fn process_charts_seed_measured_values_and_never_reuse_a_pid() {
     let mut app = App::new(Page::Processes, 1000, false, 1.);
-    app.details = false;
+    app.views.details = false;
     let base = Instant::now() - Duration::from_secs(8);
     for n in 0..=8 {
         let mut snap = frame(app.page);
@@ -318,7 +318,7 @@ fn process_charts_seed_measured_values_and_never_reuse_a_pid() {
     let idx = app.tasks.row_for(key, &app.snap.processes).unwrap();
     paint(&mut app, 1360, 850, 1.);
     click(&mut app, Cmd::Row(idx));
-    assert!(app.details && app.want_gpu());
+    assert!(app.views.details && app.want_gpu());
     assert_eq!(app.plan(false).selected, Some(key));
     assert!(!app.plan(false).tcp);
     use Series::*;
@@ -342,7 +342,7 @@ fn process_charts_seed_measured_values_and_never_reuse_a_pid() {
     paint(&mut app, 740, 495, 1.);
     click(&mut app, Cmd::Row(idx));
     paint(&mut app, 740, 495, 1.);
-    assert!(app.drawer);
+    assert!(app.views.drawer);
     assert!(app.hits.iter().any(|h| h.tip.contains("Приём")));
     app.history.set_process(Some(ProcessKey {
         pid: key.pid,
@@ -373,7 +373,7 @@ fn overview_sizing_search_and_detail_navigation() {
         paint(&mut app, w, h, scale);
         click(&mut app, Cmd::AllCharts);
         paint(&mut app, w, h, scale);
-        assert!(app.all_charts);
+        assert!(app.views.all_charts);
         assert!(!app.hits.iter().any(|h| matches!(h.cmd, Cmd::CpuView(_))));
         let cards: Vec<_> = app
             .hits
@@ -392,13 +392,13 @@ fn overview_sizing_search_and_detail_navigation() {
             );
         }
         click(&mut app, Cmd::Device(Device::Memory));
-        assert!(!app.all_charts && app.history.selected == Device::Memory);
+        assert!(!app.views.all_charts && app.history.selected == Device::Memory);
     }
     app.execute(Cmd::AllCharts);
     app.execute(Cmd::Search);
     app.paste("gpu");
     paint(&mut app, 1360, 850, 1.);
-    assert!(app.all_charts);
+    assert!(app.views.all_charts);
     assert_eq!(
         app.hits
             .iter()
@@ -600,7 +600,7 @@ fn inspect_frame(at: Instant, n: u64) -> Snapshot {
 #[test]
 fn single_click_live_numbers_double_click_live_charts() {
     let mut app = App::new(Page::Processes, 5000, false, 1.);
-    app.overview = false;
+    app.views.overview = false;
     let base = Instant::now() - Duration::from_secs(8);
     app.accept(inspect_frame(base, 1));
     let key = app.snap.by_pid(5).unwrap().key;
@@ -635,7 +635,7 @@ fn single_click_live_numbers_double_click_live_charts() {
         count += 1;
     }
     assert_eq!(count, 6);
-    app.last_click = None;
+    app.input.last_click = None;
     click(&mut app, Cmd::Row(0));
     click(&mut app, Cmd::Row(0));
     assert!(
@@ -700,7 +700,7 @@ fn single_click_live_numbers_double_click_live_charts() {
 fn double_click_survives_drawer_or_table_reflow_and_dialog_resize() {
     for &(w, h) in &[(740u32, 495u32), (1360, 850)] {
         let mut app = App::new(Page::Processes, 1000, true, 1.);
-        app.details = false;
+        app.views.details = false;
         app.accept(frame(app.page));
         paint(&mut app, w, h, 1.);
         let row = app.hits.iter().find(|h| h.cmd == Cmd::Row(0)).unwrap().rect;
@@ -711,7 +711,7 @@ fn double_click_survives_drawer_or_table_reflow_and_dialog_resize() {
         paint(&mut app, w, h, 1.);
         assert!(app.dialog.is_none());
         assert_ne!(app.hovered().map(|i| &app.hits[i].cmd), Some(&Cmd::Row(0)));
-        app.last_click.as_mut().unwrap().at = Instant::now();
+        app.input.last_click.as_mut().unwrap().at = Instant::now();
         app.press(1, Mods::default());
         app.release();
         assert!(matches!(&app.dialog,Some(Dialog::Inspect(d)) if d.key==key));

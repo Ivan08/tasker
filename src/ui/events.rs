@@ -7,7 +7,7 @@ impl App {
         if self.maximized || self.dialog.is_some() || self.menu.is_some() {
             return None;
         }
-        let (x, y) = self.pointer;
+        let (x, y) = self.input.pointer;
         let (w, h) = (self.size.w, self.size.h);
         if x < 0 || y < 0 {
             return None;
@@ -40,7 +40,12 @@ impl App {
         if let Some(edge) = self.edge() {
             return Cursor::Resize(edge);
         }
-        match self.hover.and_then(|i| self.hits.get(i)).map(|h| &h.cmd) {
+        match self
+            .input
+            .hover
+            .and_then(|i| self.hits.get(i))
+            .map(|h| &h.cmd)
+        {
             Some(Cmd::Search) => Cursor::Text,
             None
             | Some(
@@ -55,24 +60,24 @@ impl App {
         }
     }
     pub fn motion(&mut self, x: i32, y: i32) {
-        if self.pointer == (x, y) {
+        if self.input.pointer == (x, y) {
             return;
         }
-        let old_x = self.pointer.0;
-        self.pointer = (x, y);
-        if let Some((sx, sy)) = self.title_press
+        let old_x = self.input.pointer.0;
+        self.input.pointer = (x, y);
+        if let Some((sx, sy)) = self.input.title_press
             && (x.abs_diff(sx) >= 4 || y.abs_diff(sy) >= 4)
         {
-            self.title_press = None;
-            self.last_click = None;
+            self.input.title_press = None;
+            self.input.last_click = None;
             self.out.push(WindowCmd::Move);
         }
-        self.last_move = Instant::now();
-        if self.tooltip {
+        self.input.last_move = Instant::now();
+        if self.input.tooltip {
             self.dirty = true;
-            self.tooltip = false;
+            self.input.tooltip = false;
         }
-        if let Some((id, y0, start)) = self.dragging
+        if let Some((id, y0, start)) = self.input.dragging
             && let Some(&range) = self.ranges.get(&id)
         {
             let (h, _) = self.thumb(id, range);
@@ -84,44 +89,48 @@ impl App {
             }
         }
         let hover = self.hovered();
-        if self.hover != hover
-            || self.hover.and_then(|i| self.hits.get(i)).is_some_and(|h| {
-                let step = ((self.interval as i32 * h.rect.w) / 180_000).max(1);
-                h.cmd == Cmd::Chart && x / step != old_x / step
-            })
+        if self.input.hover != hover
+            || self
+                .input
+                .hover
+                .and_then(|i| self.hits.get(i))
+                .is_some_and(|h| {
+                    let step = ((self.interval as i32 * h.rect.w) / 180_000).max(1);
+                    h.cmd == Cmd::Chart && x / step != old_x / step
+                })
         {
-            self.hover = hover;
+            self.input.hover = hover;
             self.dirty = true;
         }
     }
     pub fn leave(&mut self) {
-        self.pointer = (-1, -1);
-        self.hover = None;
-        self.tooltip = false;
+        self.input.pointer = (-1, -1);
+        self.input.hover = None;
+        self.input.tooltip = false;
         self.dirty = true;
     }
     pub fn release(&mut self) {
-        if self.title_press.take().is_some()
+        if self.input.title_press.take().is_some()
             && self
                 .hovered()
                 .is_some_and(|i| self.hits[i].cmd == Cmd::Drag)
         {
             self.out.push(WindowCmd::Maximize);
         }
-        self.dragging = None;
+        self.input.dragging = None;
     }
     pub fn lost_focus(&mut self) {
-        self.title_press = None;
+        self.input.title_press = None;
         self.release();
         self.menu = None;
-        self.last_click = None;
+        self.input.last_click = None;
         self.dirty = true;
     }
     pub fn wheel(&mut self, delta: i32) {
         if delta == 0 {
             return;
         }
-        self.last_click = None;
+        self.input.last_click = None;
         let ids = if self.menu.is_some() {
             &[Scroll::Popup][..]
         } else if self.dialog.is_some() {
@@ -139,7 +148,7 @@ impl App {
             let Some(r) = self.ranges.get(&id) else {
                 continue;
             };
-            if !r.region.contains(self.pointer) {
+            if !r.region.contains(self.input.pointer) {
                 continue;
             }
             let by = match id {
@@ -149,15 +158,15 @@ impl App {
             let pos = (self.offset(id) + r.step * delta.clamp(-30, 30) * by).clamp(0, r.max);
             self.scroll.insert(id, pos);
             self.dirty = true;
-            self.tooltip = false;
-            self.last_move = Instant::now();
+            self.input.tooltip = false;
+            self.input.last_move = Instant::now();
             return;
         }
     }
     pub fn press(&mut self, button: u32, mods: Mods) {
         self.dirty = true;
-        self.tooltip = false;
-        self.last_move = Instant::now();
+        self.input.tooltip = false;
+        self.input.last_move = Instant::now();
         if button == 1
             && let Some(edge) = self.edge()
         {
@@ -165,7 +174,7 @@ impl App {
             return;
         }
         let now = Instant::now();
-        let last = self.last_click.take().filter(|click| {
+        let last = self.input.last_click.take().filter(|click| {
             button == 1 && now.duration_since(click.at) < Duration::from_millis(365)
         });
         // Opening the sidebar can move the original row, a treemap tile
@@ -178,8 +187,8 @@ impl App {
             && !mods.shift
             && !mods.ctrl
             && self.single_key() == Some(key)
-            && first.point.0.abs_diff(self.pointer.0) <= 5
-            && first.point.1.abs_diff(self.pointer.1) <= 5
+            && first.point.0.abs_diff(self.input.pointer.0) <= 5
+            && first.point.1.abs_diff(self.input.pointer.1) <= 5
         {
             self.open_inspect();
             return;
@@ -216,10 +225,10 @@ impl App {
         };
         let twice = last.is_some_and(|click| click.cmd == cmd && click.process == process);
         if !twice && button == 1 {
-            self.last_click = Some(Click {
+            self.input.last_click = Some(Click {
                 at: now,
                 cmd: cmd.clone(),
-                point: self.pointer,
+                point: self.input.pointer,
                 process,
             });
         }
@@ -228,14 +237,14 @@ impl App {
         {
             let (h, y) = self.thumb(id, range);
             let mut start = self.offset(id);
-            if self.pointer.1 < y || self.pointer.1 > y + h {
-                let fraction = (self.pointer.1 - range.region.y - h / 2) as f64
+            if self.input.pointer.1 < y || self.input.pointer.1 > y + h {
+                let fraction = (self.input.pointer.1 - range.region.y - h / 2) as f64
                     / (range.view - h).max(1) as f64;
                 start = (fraction * range.max as f64).round() as i32;
                 start = start.clamp(0, range.max);
                 self.scroll.insert(id, start);
             }
-            self.dragging = Some((id, self.pointer.1, start));
+            self.input.dragging = Some((id, self.input.pointer.1, start));
             return;
         }
         if button == 3 && self.dialog.is_none() {
@@ -265,7 +274,7 @@ impl App {
                 _ => MenuKind::Options,
             };
             self.searching = false;
-            self.open_menu(kind, self.pointer.0, self.pointer.1);
+            self.open_menu(kind, self.input.pointer.0, self.input.pointer.1);
             return;
         }
         if button != 1 {
@@ -330,7 +339,7 @@ impl App {
                 if twice {
                     self.search_all = !self.query().is_empty();
                 } else {
-                    let x = self.pointer.0 - hit.rect.x - 37;
+                    let x = self.input.pointer.0 - hit.rect.x - 37;
                     let start = self
                         .query()
                         .floor_char_boundary(self.search_start.min(self.query().len()));
@@ -363,9 +372,9 @@ impl App {
         self.history.set_process(selected);
         if selected.is_some() && !mods.shift && !mods.ctrl {
             if self.size.w >= 1002 {
-                self.details = true
+                self.views.details = true
             } else {
-                self.drawer = true
+                self.views.drawer = true
             }
             self.history.record_process(&self.snap);
             if changed && !self.paused {
@@ -397,7 +406,7 @@ impl App {
             self.net.rows.clear();
             self.refresh = true;
             self.menu = None;
-            self.last_click = None;
+            self.input.last_click = None;
             self.searching = false;
             self.search_all = false;
             self.caret = self.query().len();
@@ -427,9 +436,9 @@ impl App {
             self.scroll
                 .insert(Scroll::Tasks, ((index as i32 - 3) * ROW).max(0));
             if self.size.w >= 1002 {
-                self.details = true;
+                self.views.details = true;
             } else {
-                self.drawer = true;
+                self.views.drawer = true;
             }
         }
     }
@@ -439,7 +448,7 @@ impl App {
         match cmd {
             Cmd::Nothing | Cmd::Scrollbar(_) => {}
             Cmd::Close => self.out.push(WindowCmd::Close),
-            Cmd::Drag => self.title_press = Some(self.pointer),
+            Cmd::Drag => self.input.title_press = Some(self.input.pointer),
             Cmd::Minimize => self.out.push(WindowCmd::Minimize),
             Cmd::Maximize => self.out.push(WindowCmd::Maximize),
             Cmd::Page(page) => self.go(page),
@@ -467,7 +476,7 @@ impl App {
             }
             Cmd::Light => self.light = !self.light,
             Cmd::Help => self.dialog = Some(Dialog::Help),
-            Cmd::Menu(kind) => self.open_menu(kind, self.pointer.0, self.pointer.1),
+            Cmd::Menu(kind) => self.open_menu(kind, self.input.pointer.0, self.input.pointer.1),
             Cmd::View(view) => {
                 self.tasks.set_view(view);
                 self.scroll.remove(&Scroll::Tasks);
@@ -491,7 +500,7 @@ impl App {
                 self.on_query();
             }
             Cmd::Freeze => {
-                self.pause_sort = !self.pause_sort;
+                self.views.pause_sort = !self.views.pause_sort;
                 self.rebuild();
             }
             Cmd::Pin => {
@@ -508,15 +517,15 @@ impl App {
             }
             Cmd::Details => {
                 if self.size.w >= 1002 {
-                    self.details = !self.details;
+                    self.views.details = !self.views.details;
                 } else {
-                    self.drawer = !self.drawer;
+                    self.views.drawer = !self.views.drawer;
                 }
             }
             Cmd::Deselect => {
-                self.last_click = None;
+                self.input.last_click = None;
                 self.tasks.clear();
-                self.drawer = false;
+                self.views.drawer = false;
                 self.history.set_process(None);
                 self.scroll.remove(&Scroll::Details);
                 self.net.selected = None;
@@ -524,18 +533,18 @@ impl App {
             }
             Cmd::SocketPath => {
                 self.net.show_path = !self.net.show_path;
-                self.first_column[1] = 0;
+                self.views.first_column[1] = 0;
                 if !self.net.show_path && self.net.by == SocketColumn::Path {
                     self.net.sort(SocketColumn::Process);
                     self.rebuild();
                 }
             }
             Cmd::AllCharts => {
-                self.all_charts = !self.all_charts;
+                self.views.all_charts = !self.views.all_charts;
                 self.scroll.remove(&Scroll::Performance);
                 self.refresh = !self.paused;
             }
-            Cmd::ToggleOverview => self.overview = !self.overview,
+            Cmd::ToggleOverview => self.views.overview = !self.views.overview,
             Cmd::AllBranches(expand) => {
                 self.tasks.all_branches(&self.snap.processes, expand);
                 self.rebuild();
@@ -546,7 +555,7 @@ impl App {
                 } else {
                     (1, self.net.columns().len())
                 };
-                let start = &mut self.first_column[i];
+                let start = &mut self.views.first_column[i];
                 *start = if next {
                     (*start + 1) % len.saturating_sub(1).max(1)
                 } else {
@@ -555,7 +564,7 @@ impl App {
             }
             Cmd::Column(col) => {
                 self.tasks.toggle_column(col);
-                self.first_column[0] = 0;
+                self.views.first_column[0] = 0;
                 if matches!(col, Column::Tcp | Column::Gpu | Column::GpuMemory) {
                     self.refresh = true;
                 }
@@ -621,22 +630,22 @@ impl App {
                 }
             }
             Cmd::GpuView(view) => {
-                self.gpu_view = view;
+                self.views.gpu_view = view;
                 if view == GpuView::Processes && !self.paused {
                     self.refresh = true;
                 }
                 self.scroll.remove(&Scroll::Performance);
             }
             Cmd::GpuSort => {
-                self.gpu_by_load = !self.gpu_by_load;
+                self.views.gpu_by_load = !self.views.gpu_by_load;
                 self.scroll.remove(&Scroll::Performance);
             }
             Cmd::CpuView(view) => {
-                self.cpu_view = view;
+                self.views.cpu_view = view;
                 self.scroll.remove(&Scroll::Performance);
             }
             Cmd::CoreFilter(kind) => {
-                self.core_filter = if self.core_filter == kind {
+                self.views.core_filter = if self.views.core_filter == kind {
                     CoreKind::Unknown
                 } else {
                     kind
@@ -644,24 +653,24 @@ impl App {
                 self.scroll.remove(&Scroll::Performance);
             }
             Cmd::Chart => {
-                if self.history.selected == Device::Cpu && self.cpu_view != CpuView::Sensors {
-                    self.execute(Cmd::CpuView(if self.cpu_view == CpuView::Overview {
+                if self.history.selected == Device::Cpu && self.views.cpu_view != CpuView::Sensors {
+                    self.execute(Cmd::CpuView(if self.views.cpu_view == CpuView::Overview {
                         CpuView::Cores
                     } else {
                         CpuView::Overview
                     }));
                 }
             }
-            Cmd::Kernel => self.kernel = !self.kernel,
+            Cmd::Kernel => self.views.kernel = !self.views.kernel,
             Cmd::Device(dev) => {
-                if self.all_charts {
-                    self.all_charts = false;
-                    self.gpu_view = GpuView::Overview;
-                    self.cpu_view = CpuView::Overview;
+                if self.views.all_charts {
+                    self.views.all_charts = false;
+                    self.views.gpu_view = GpuView::Overview;
+                    self.views.cpu_view = CpuView::Overview;
                 }
                 if self.page != Page::Performance {
                     self.perf_query.clear();
-                    self.gpu_view = GpuView::Overview;
+                    self.views.gpu_view = GpuView::Overview;
                 }
                 self.history.set_device(dev);
                 self.go(Page::Performance);
@@ -915,7 +924,7 @@ impl App {
         });
         self.rebuild();
         if self.page == Page::Performance && self.ready {
-            if self.all_charts {
+            if self.views.all_charts {
                 self.scroll.remove(&Scroll::Performance);
                 return;
             }
@@ -1030,9 +1039,9 @@ impl App {
         self.search_all = false;
     }
     pub fn key(&mut self, key: Key) {
-        self.last_click = None;
+        self.input.last_click = None;
         self.dirty = true;
-        self.tooltip = false;
+        self.input.tooltip = false;
         if let Some(menu) = &mut self.menu {
             match key.sym {
                 k::Escape => self.menu = None,

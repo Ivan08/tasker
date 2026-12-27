@@ -170,7 +170,11 @@ impl App {
         let t = c.t;
         let wide = r.w >= 970;
         let detail_w = (r.w * 24 / 100).clamp(286, 385);
-        let show = if wide { self.details } else { self.drawer };
+        let show = if wide {
+            self.views.details
+        } else {
+            self.views.drawer
+        };
         // Keep the list interactive beside the numbers even in a narrow
         // window. The table already supports paging through hidden columns.
         let area = r.with_x(r.x, r.w - if show { detail_w + 12 } else { 0 });
@@ -287,7 +291,7 @@ impl App {
             head,
             &self.tasks.columns,
             Column::width,
-            self.first_column[0],
+            self.views.first_column[0],
         );
         c.fill(head, t.raised);
         for &(col, r) in &cols {
@@ -350,7 +354,7 @@ impl App {
             let selected = row
                 .indices()
                 .all(|index| self.tasks.selected.contains(&tasks[index].key));
-            let hover = r.contains(self.pointer);
+            let hover = r.contains(self.input.pointer);
             let bg = if selected {
                 t.active
             } else if hover {
@@ -523,7 +527,7 @@ impl App {
                     col.width()
                 }
             },
-            self.first_column[1],
+            self.views.first_column[1],
         );
         c.fill(head, t.raised);
         for &(col, cell) in &cols {
@@ -579,7 +583,7 @@ impl App {
             } else {
                 Some(conn.id) == self.net.selected
             };
-            let hot = r.contains(self.pointer);
+            let hot = r.contains(self.input.pointer);
             let bg = if selected {
                 t.active
             } else if hot {
@@ -1134,7 +1138,7 @@ impl App {
                     .contains(&self.snap.processes[index].key)
             });
             let color = palette[row.index % palette.len()];
-            let hover = r.contains(self.pointer);
+            let hover = r.contains(self.input.pointer);
             let bg = mix(t.surface, color, if hover { 0.40 } else { 0.23 });
             c.panel(
                 r,

@@ -49,7 +49,8 @@ impl App {
                 if self.page != Page::Performance {
                     width = 297;
                     out.push(
-                        item("Фиксировать при наведении", Cmd::Freeze).checked(self.pause_sort),
+                        item("Фиксировать при наведении", Cmd::Freeze)
+                            .checked(self.views.pause_sort),
                     );
                 }
                 if self.page == Page::Connections {
@@ -61,7 +62,8 @@ impl App {
                         item("Скрыть потоки ядра", Cmd::HideSystem).checked(self.tasks.hide_kernel),
                     );
                     out.push(
-                        item("Сводка с графиками", Cmd::ToggleOverview).checked(self.overview),
+                        item("Сводка с графиками", Cmd::ToggleOverview)
+                            .checked(self.views.overview),
                     );
                     out.push(item("Столбцы процессов", Cmd::Menu(Columns)).icon(Icon::Columns));
                     out.push(item("Вид процессов", Cmd::Menu(View)).icon(Icon::Grid));
@@ -275,18 +277,18 @@ impl App {
                 13,
                 c.t.text,
             );
-        } else if self.tooltip
+        } else if self.input.tooltip
             && let Some(h) = self.hovered().and_then(|idx| self.hits.get(idx))
             && !h.tip.is_empty()
         {
             let width = (c.measure(&h.tip, 12, false) + 20)
                 .min(c.size.w - 16)
                 .min(790);
-            let x = (self.pointer.0 + 12).clamp(7, c.size.w - width - 7);
-            let y = if self.pointer.1 + 60 < c.size.h {
-                self.pointer.1 + 22
+            let x = (self.input.pointer.0 + 12).clamp(7, c.size.w - width - 7);
+            let y = if self.input.pointer.1 + 60 < c.size.h {
+                self.input.pointer.1 + 22
             } else {
-                self.pointer.1 - 37
+                self.input.pointer.1 - 37
             };
             let area = rect(x, y, width, 29);
             c.motion.protect(c.physical(area));
