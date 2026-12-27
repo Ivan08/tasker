@@ -39,6 +39,14 @@ impl App {
     pub fn animate(&mut self, buffer: &mut [u8], w: u32, slot: usize) -> Vec<Rect> {
         self.motion.scroll(buffer, w, Instant::now(), slot)
     }
+    pub fn needs_paint(&self) -> bool {
+        self.dirty || self.load_dirty
+    }
+
+    pub(super) fn load_only(&self) -> bool {
+        self.load_dirty && !self.dirty
+    }
+
     pub fn paint(&mut self, buffer: &mut [u8], w: u32, h: u32, scale: f32) {
         let mut fonts = self.fonts.take().unwrap();
         let best = (w as f32 / MIN_WIDTH as f32).min(h as f32 / MIN_HEIGHT as f32);
@@ -59,7 +67,9 @@ impl App {
         self.paint_scale = canvas.scale;
         self.ranges.clear();
         self.hits.clear();
-        self.render(&mut canvas);
+        if !self.load_only() {
+            self.render(&mut canvas);
+        }
         self.overlays(&mut canvas);
         canvas
             .motion
@@ -68,6 +78,7 @@ impl App {
         self.fonts = Some(fonts);
         self.input.hover = self.hovered();
         self.dirty = false;
+        self.load_dirty = false;
     }
     pub fn logical_scale(&self, w: u32, h: u32, scale: f32) -> f32 {
         (scale * self.zoom)

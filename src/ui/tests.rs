@@ -7,6 +7,7 @@ use std::sync::Arc;
 mod animation;
 mod controls;
 mod devices;
+mod focus;
 mod inspector;
 mod selection;
 mod snapshots;

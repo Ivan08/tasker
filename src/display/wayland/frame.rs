@@ -54,7 +54,8 @@ impl State {
             return Ok(());
         };
         let mut damage = vec![];
-        if self.rt.app.dirty || !self.buffers.iter().any(|b| b.current) {
+        self.rt.app.dirty |= !self.buffers.iter().any(|b| b.current);
+        if self.rt.app.needs_paint() {
             self.full_frame(index);
         } else {
             self.seed(index);
@@ -79,6 +80,9 @@ impl State {
     }
 
     fn full_frame(&mut self, index: usize) {
+        if !self.rt.app.dirty {
+            self.seed(index);
+        }
         for b in &mut self.buffers {
             b.current = false;
         }

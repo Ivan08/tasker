@@ -26,9 +26,13 @@ impl App {
         })
     }
     pub fn plan(&self, history_only: bool) -> linux::SamplePlan {
+        let selected = self.tracked_process();
+        let tcp = self.tasks.columns.contains(&Column::Tcp);
+        // A global TCP column needs consecutive full socket inventories.
+        let focused = selected.is_some() && !tcp && self.can_focus(Instant::now());
         linux::SamplePlan {
             page: self.page,
-            tcp: self.tasks.columns.contains(&Column::Tcp),
+            tcp,
             gpu: self.want_gpu(),
             drm: self.want_gpu()
                 && (self.page != Page::Performance
@@ -39,8 +43,35 @@ impl App {
                 && !self.views.all_charts
                 && matches!(self.history.selected, Device::Gpu(_))
                 && self.views.gpu_view == GpuView::Processes,
-            selected: self.tracked_process(),
-            history_only,
+            selected,
+            history_only: history_only || focused,
+        }
+    }
+    fn can_focus(&self, now: Instant) -> bool {
+        // Keep a periodic complete snapshot for the dimmed table and
+        // per-process history. Explicit refreshes always fetch every row.
+        self.page == Page::Processes
+            && matches!(self.dialog, Some(Dialog::Inspect(_)))
+            && !self.refresh
+            && !self.paused
+            && now.saturating_duration_since(self.snap.at) < Duration::from_millis(3500)
+    }
+
+    pub fn record_focused(&mut self, snap: &Snapshot, selected: Option<ProcessKey>) {
+        self.record_background(snap);
+        if let Some(Dialog::Inspect(dialog)) = &self.dialog
+            && Some(dialog.key) == selected
+        {
+            if snap.process(dialog.key).is_none() {
+                // Confirm exit or PID reuse against the next full table.
+                self.refresh = true;
+            } else if dialog.tab == ProcessTab::Load {
+                if self.notice.is_some() || self.menu.is_some() || self.input.tooltip {
+                    self.dirty = true;
+                } else {
+                    self.load_dirty = true;
+                }
+            }
         }
     }
     pub fn record_background(&mut self, snap: &Snapshot) {

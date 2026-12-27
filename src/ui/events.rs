@@ -80,6 +80,7 @@ impl App {
                 self.menu = None;
                 if matches!(self.dialog.take(), Some(Dialog::Inspect(_))) {
                     self.sync_history_target();
+                    self.refresh |= !self.paused;
                 }
                 self.scroll.remove(&Scroll::Inspect);
             }

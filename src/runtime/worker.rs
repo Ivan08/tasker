@@ -10,7 +10,7 @@ pub(super) enum Job {
     Suspend,
 }
 pub(super) enum Reply {
-    Frame(io::Result<Box<Snapshot>>, bool),
+    Frame(io::Result<Box<Snapshot>>, SamplePlan),
     Done(u64, Outcome),
 }
 
@@ -72,7 +72,7 @@ fn sample_loop(rx: Receiver<Job>, sender: SyncSender<Reply>, mut tx: UnixStream)
     while let Ok(job) = rx.recv() {
         let connected = match job {
             Job::Sample(plan) => sampler.sample_live(plan, |result| {
-                publish(Reply::Frame(result.map(Box::new), plan.history_only))
+                publish(Reply::Frame(result.map(Box::new), plan))
             }),
             Job::Work(id, work) => publish(Reply::Done(id, work.run())),
             Job::Suspend => {

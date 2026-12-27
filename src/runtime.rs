@@ -4,7 +4,7 @@ use crate::ui::App;
 use std::io;
 use std::os::fd::{AsRawFd, RawFd};
 use std::time::{Duration, Instant};
-use tasker::linux::Snapshot;
+use tasker::linux::{SamplePlan, Snapshot};
 mod worker;
 use worker::{Job, Reply, Worker};
 
@@ -75,18 +75,20 @@ impl Runtime {
             };
             self.busy = false;
             match reply {
-                Reply::Frame(result, history_only) => self.frame(result, history_only),
+                Reply::Frame(result, plan) => self.frame(result, plan),
                 Reply::Done(id, outcome) => self.app.completed(id, outcome),
             }
         }
         self.schedule(now)
     }
 
-    fn frame(&mut self, result: io::Result<Box<Snapshot>>, history_only: bool) {
+    fn frame(&mut self, result: io::Result<Box<Snapshot>>, plan: SamplePlan) {
         match result {
             Ok(snap) if !self.app.paused || self.manual || self.warmup => {
-                if history_only || snap.page != self.app.page {
+                if snap.page != self.app.page || plan.history_only && !self.visible {
                     self.app.record_background(&snap)
+                } else if plan.history_only {
+                    self.app.record_focused(&snap, plan.selected)
                 } else {
                     self.app.accept(*snap)
                 }
@@ -124,7 +126,7 @@ impl Runtime {
     }
 
     pub fn motion_deadline(&self) -> Option<Instant> {
-        if self.visible && !self.app.dirty && !self.app.paused {
+        if self.visible && !self.app.needs_paint() && !self.app.paused {
             self.app.animation_deadline()
         } else {
             None
@@ -132,7 +134,8 @@ impl Runtime {
     }
     pub fn should_draw(&self) -> bool {
         self.visible
-            && (self.app.dirty || self.motion_deadline().is_some_and(|t| t <= Instant::now()))
+            && (self.app.needs_paint()
+                || self.motion_deadline().is_some_and(|t| t <= Instant::now()))
     }
 
     /// Collect early buffer notifications on the next animation tick. Only

@@ -12,7 +12,8 @@ pub(in crate::linux) struct Reader {
     users: HashMap<u32, Arc<str>>,
     previous: HashMap<u32, Last>,
     fd_limit: usize,
-    time: Option<Instant>,
+    ticks: u64,
+    focused: Option<u32>,
     page: u64,
 }
 
@@ -36,7 +37,8 @@ impl Default for Reader {
                 .unwrap_or(0)
                 .saturating_sub(96)
                 .min(960),
-            time: None,
+            ticks: 0,
+            focused: None,
             // SAFETY: sysconf takes a POSIX constant, no pointers.
             page: u64::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).unwrap_or(4096),
         }
@@ -46,7 +48,22 @@ impl Default for Reader {
 impl Reader {
     pub fn reset(&mut self) {
         self.previous.clear();
-        self.time = None;
+        self.ticks = 0;
+        self.focused = None;
+    }
+
+    fn focus(&mut self, only: Option<ProcessKey>) {
+        let next = only.map(|key| key.pid);
+        if next.is_some() && self.focused != next {
+            // Keep the baselines for the next table scan, but don't pin
+            // hundreds of procfs descriptors for a single live card.
+            for (&pid, last) in &mut self.previous {
+                if Some(pid) != next {
+                    last.release();
+                }
+            }
+        }
+        self.focused = next;
     }
     pub fn read(
         &mut self,
@@ -55,19 +72,17 @@ impl Reader {
         detailed_io: bool,
         only: Option<ProcessKey>,
     ) -> io::Result<Vec<Process>> {
-        let dt = self
-            .time
-            .map_or(0., |t| now.duration_since(t).as_secs_f64());
+        self.focus(only);
+        self.ticks = self.ticks.saturating_add(elapsed_ticks);
         let count = only.map_or(self.previous.len(), |_| 1);
         let mut tasks = Vec::with_capacity(count);
         let mut next = HashMap::with_capacity(count);
 
         let mut scan = Scan {
             now,
-            elapsed_ticks,
+            ticks: self.ticks,
             detailed_io,
             only,
-            dt,
             page: self.page,
             users: &self.users,
             budget: self.fd_limit,
@@ -82,8 +97,11 @@ impl Reader {
                 next.insert(pid, last);
             }
         }
-        self.previous = next;
-        self.time = Some(now);
+        if only.is_some() {
+            self.previous.extend(next);
+        } else {
+            self.previous = next;
+        }
         tasks.sort_unstable_by_key(|p| p.key.pid);
         Ok(tasks)
     }
@@ -99,8 +117,7 @@ impl Default for Buffers {
 }
 
 fn pids(only: Option<ProcessKey>) -> io::Result<impl Iterator<Item = (u32, Option<fs::DirEntry>)>> {
-    // A minimized process card needs just its PID. Do not iterate /proc
-    // or keep hundreds of descriptors open solely for the hidden table.
+    // A focused process card needs just its PID. Do not iterate /proc.
     let proc = only.is_none().then(|| fs::read_dir("/proc")).transpose()?;
     let pids = proc.into_iter().flatten().flatten().filter_map(|entry| {
         let pid = entry.file_name().to_str()?.parse::<u32>().ok()?;

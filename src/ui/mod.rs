@@ -241,6 +241,7 @@ struct Notice {
 pub struct App {
     pub page: Page,
     pub dirty: bool,
+    load_dirty: bool,
     pub paused: bool,
     pub refresh: bool,
     pub interval: u64,

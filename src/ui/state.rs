@@ -75,6 +75,7 @@ impl App {
             light,
             zoom,
             dirty: true,
+            load_dirty: false,
             paused: false,
             refresh: true,
             maximized: false,

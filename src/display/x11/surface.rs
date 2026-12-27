@@ -42,7 +42,7 @@ impl Surface {
             Self::Shared(map, _) => map.bytes(),
             Self::Local(buf) => buf.as_mut_slice(),
         };
-        let updates = if rt.app.dirty {
+        let updates = if rt.app.needs_paint() {
             rt.paint(buf);
             vec![(0u16, 0u16, w, h)]
         } else {

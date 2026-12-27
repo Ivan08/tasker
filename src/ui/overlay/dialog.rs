@@ -62,13 +62,19 @@ impl App {
         let t = c.t;
         let r = area.inset(22, 0);
         self.hit(area, Cmd::Nothing, "");
-        shade::tint_around(
-            c,
-            self.size,
-            area,
-            (0x030711, if c.t.light { 100 } else { 158 }),
-        );
-        shadow(c, area);
+        if self.load_only() {
+            // The table, tint, shadow and rounded corners are already in
+            // this buffer. Only the opaque interior needs a clean surface.
+            c.fill(area.inset(8, 8), t.surface);
+        } else {
+            shade::tint_around(
+                c,
+                self.size,
+                area,
+                (0x030711, if c.t.light { 100 } else { 158 }),
+            );
+            shadow(c, area);
+        }
         c.strong(rect(r.x, r.y + 12, r.w - 52, 35), title, 18, t.text);
         self.tool(
             c,
