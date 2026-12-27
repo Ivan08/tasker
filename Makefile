@@ -30,7 +30,7 @@ help:
 	'make test-release  run tests with release optimizations' \
 	'make verify        check static ELF, architecture and CLI' \
 	'make bench         measure data collection without rendering' \
-	'make bench-gui     measure CPU and RSS on each page (DURATION=30)' \
+	'make bench-gui     measure UI and sampler CPU, RSS and chart costs (DURATION=30)' \
 	'make coverage      LLVM text, HTML and LCOV reports (see README)' \
 	'make smoke         exercise X11 with and without shared memory' \
 	'make stability     exercise the GUI repeatedly (CYCLES=60 DELAY=1.5)' \

@@ -44,6 +44,8 @@ Haz clic en una fila para ver los valores actuales de CPU, RSS, lectura y escrit
 
 Tasker identifica el proceso por su PID y su hora de inicio. El historial reciente de la tabla utiliza hasta 768 KiB. El diálogo se abre con las muestras disponibles. Si el proceso termina, los últimos valores se conservan hasta que cierres el diálogo. Si otro proceso reutiliza el PID, sus datos se mantienen separados.
 
+Mientras el diálogo está abierto, Tasker mide el proceso seleccionado con el intervalo configurado. Con un intervalo de 1 s, la tabla del fondo se actualiza aproximadamente cada 4 s y al cerrar el diálogo. `F5` solicita una medición completa. Si activas la columna «Сеть TCP», la tabla se actualiza en cada medición.
+
 Sitúa el puntero sobre una línea para consultar una muestra. `Ctrl+C` copia las métricas. Las pestañas General, Hilos, Archivos y Módulos comparten una captura de datos que se carga en segundo plano al abrir una de ellas por primera vez. Pulsa `F5` para actualizarla.
 
 El uso de CPU del proceso se expresa como porcentaje de la capacidad total de todas las CPU lógicas. La memoria indica el RSS, por lo que varios procesos pueden incluir las mismas páginas compartidas. Las lecturas y escrituras se obtienen de `/proc/PID/io`. La flecha hacia abajo indica lectura o recepción, y la flecha hacia arriba, escritura o envío. Si la columna TCP está desactivada, la medición empieza al seleccionar el proceso. Para calcular la velocidad hacen falta dos muestras.
@@ -130,6 +132,7 @@ make install
 | `make install-bin` | Instala un `dist/tasker` ya compilado |
 | `make uninstall` | Elimina el programa instalado, el lanzador y el icono |
 | [`make codefactor`](CONTRIBUTING.md) | Analiza todo el código Rust y las pruebas. Obligatorio para integrar cambios en `main` |
+| `make bench-gui` | Mide el uso de CPU de la interfaz y del muestreo por separado en porcentajes de un núcleo, además de la memoria RSS. Repite la medición con el gráfico de CPU lleno y prueba el diálogo de proceso. Añade `WESTON=1` para incluir Wayland |
 | `make clean` | Elimina los resultados de compilación, los informes locales y los archivos del paquete. Conserva la copia instalada |
 | `make help` | Muestra todos los objetivos, incluidas las pruebas, la cobertura y las mediciones |
 

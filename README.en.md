@@ -44,6 +44,8 @@ Click a row to see current CPU, RSS, disk I/O, TCP traffic, GPU usage and GPU me
 
 Tasker identifies a process by PID and start time. Recent table history has a 768 KiB budget. The dialog opens with the available samples. If the process exits, its last values remain visible until the dialog closes. Reusing the PID does not mix in data from another process.
 
+While the dialog is open, Tasker samples the selected process at the configured interval. At a 1 s interval, the table behind the dialog refreshes about every 4 s and immediately when you close the dialog. `F5` requests a full sample. If the “Сеть TCP” column is enabled, the table refreshes on every sample.
+
 Hover over a line to inspect a sample. `Ctrl+C` copies the readings. The General, Threads, Files and Modules tabs share one snapshot, loaded in the background when first needed. Press `F5` to refresh it.
 
 Process CPU is a share of the total capacity of all logical CPUs. Memory is RSS, so shared pages may appear in several processes. Reads and writes come from `/proc/PID/io`. Down means read or receive, up means write or transmit. With the TCP column disabled, TCP collection starts when you select the process. Rates require two samples.
@@ -130,6 +132,7 @@ make install
 | `make install-bin` | Install an existing `dist/tasker` without compiling |
 | `make uninstall` | Remove the installed program, launcher and icon |
 | [`make codefactor`](CONTRIBUTING.md) | Check all Rust sources and tests. Required for merges into `main` |
+| `make bench-gui` | Measure UI and sampler CPU separately as percentages of one core, plus RSS. Includes a second CPU run with a full chart and a process dialog test. Add `WESTON=1` to include Wayland |
 | `make clean` | Remove build outputs, local reports and package files. The installed copy stays in place |
 | `make help` | List all targets, including tests, coverage and benchmarks |
 
