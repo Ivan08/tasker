@@ -449,7 +449,7 @@ impl App {
                     row_h - 3,
                 );
                 let active = self.history.selected == *dev;
-                let hot = self.hit(b, Cmd::Device(dev.clone()), &info.model);
+                let hot = self.hit(b, Cmd::Plot(PlotOp::Device(dev.clone())), &info.model);
                 if active || hot {
                     c.round(
                         b,
@@ -571,7 +571,7 @@ impl App {
                 (col + 1) * w / count - x - 10,
                 step - 10,
             );
-            let hot = self.hit(b, Cmd::Device(key.clone()), &info.model);
+            let hot = self.hit(b, Cmd::Plot(PlotOp::Device(key.clone())), &info.model);
             c.panel(
                 b,
                 10,
@@ -673,7 +673,7 @@ impl App {
         c.right(rect(r.x + w, r.y, r.w - w, 40), &info.model, 14, t.label);
         self.hit(
             title,
-            Cmd::Menu(MenuKind::Device),
+            Cmd::Window(WindowOp::Menu(MenuKind::Device)),
             format!("{} · Выбрать устройство", info.model),
         );
         let body = r.with_y(title.bottom() + 12, r.bottom() - title.bottom() - 12);
@@ -768,7 +768,7 @@ impl App {
 
     fn big_chart(&mut self, c: &mut Canvas, key: &Device, info: &Info, r: Rect, compact: bool) {
         let t = c.t;
-        let hit = self.hit(r, Cmd::Chart, "");
+        let hit = self.hit(r, Cmd::Plot(PlotOp::Chart), "");
         let s = &self.snap.system;
         let (one, two) = self.chart_series(key);
         let maximum = if info.maximum > 0. {
@@ -954,7 +954,7 @@ impl App {
             );
             hits.push(Hit {
                 rect: b,
-                cmd: Cmd::Chart,
+                cmd: Cmd::Plot(PlotOp::Chart),
                 tip,
             });
         }
@@ -974,7 +974,7 @@ impl App {
                 } else {
                     format!("Только {}-ядра", kind.label())
                 };
-                let hot = self.hit(b, Cmd::CoreFilter(kind), tip);
+                let hot = self.hit(b, Cmd::Plot(PlotOp::CoreFilter(kind)), tip);
                 if filter == kind || hot {
                     c.round(b, 5, if hot { t.hover } else { t.active });
                 }
@@ -1152,7 +1152,7 @@ impl App {
             }
             self.hits.push(Hit {
                 rect: b,
-                cmd: Cmd::Chart,
+                cmd: Cmd::Plot(PlotOp::Chart),
                 tip,
             });
         }
@@ -1202,7 +1202,7 @@ impl App {
             (mem, "Память GPU", !self.views.gpu_by_load),
         ] {
             if !active {
-                self.hit(b, Cmd::GpuSort, "Сортировать по убыванию");
+                self.hit(b, Cmd::Plot(PlotOp::GpuSort), "Сортировать по убыванию");
             }
             let label = if active {
                 format!("{label}  ↓")
@@ -1270,7 +1270,7 @@ impl App {
             c.fill(rect(r.x + 7, r.bottom() - 1, r.w - 14, 1), t.rule);
             self.hits.push(Hit {
                 rect: r,
-                cmd: Cmd::JumpProcess(key),
+                cmd: Cmd::Dialog(DialogOp::JumpProcess(key)),
                 tip: format!("Открыть {} во вкладке процессов", p.identity.name),
             });
         }

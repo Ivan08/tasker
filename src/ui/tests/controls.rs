@@ -21,8 +21,16 @@ fn ctrl(app: &mut App, code: u32) {
 fn overlay(app: &mut App) {
     let mut pixels = vec![0; 1360 * 850 * 4];
     app.paint(&mut pixels, 1360, 850, 1.);
-    assert!(app.hits.iter().any(|h| h.cmd == Cmd::Cancel));
-    assert!(!app.hits.iter().any(|h| matches!(h.cmd, Cmd::Page(_))));
+    assert!(
+        app.hits
+            .iter()
+            .any(|h| h.cmd == Cmd::Dialog(DialogOp::Cancel))
+    );
+    assert!(
+        !app.hits
+            .iter()
+            .any(|h| matches!(h.cmd, Cmd::Window(WindowOp::Page(_))))
+    );
 }
 
 fn right_click(app: &mut App, cmd: Cmd) {
@@ -34,7 +42,7 @@ fn right_click(app: &mut App, cmd: Cmd) {
 }
 
 fn copied(app: &mut App, kind: CopyKind) -> String {
-    app.execute(Cmd::Copy(kind));
+    app.execute(Cmd::Control(ControlOp::Copy(kind)));
     let Some(WindowCmd::Copy(text)) = app.out.pop() else {
         panic!("no text copied for {kind:?}");
     };
@@ -44,7 +52,7 @@ fn copied(app: &mut App, kind: CopyKind) -> String {
 #[test]
 fn interval_menu_keyboard_and_modal_focus() {
     let mut app = app_for(Page::Processes);
-    click(&mut app, Cmd::Menu(MenuKind::Interval));
+    click(&mut app, Cmd::Window(WindowOp::Menu(MenuKind::Interval)));
     overlay(&mut app);
     press_key(&mut app, k::Down);
     press_key(&mut app, k::Return);
@@ -52,7 +60,7 @@ fn interval_menu_keyboard_and_modal_focus() {
     assert!(app.menu.is_none() && app.refresh);
 
     paint(&mut app, 1360, 850, 1.);
-    click(&mut app, Cmd::Menu(MenuKind::Options));
+    click(&mut app, Cmd::Window(WindowOp::Menu(MenuKind::Options)));
     overlay(&mut app);
     press_key(&mut app, k::Up);
     press_key(&mut app, k::Return);
@@ -100,27 +108,27 @@ fn unicode_search_uses_character_boundaries_and_limits_paste() {
 #[test]
 fn context_menus_pin_process_and_keep_the_name_column_visible() {
     let mut app = app_for(Page::Processes);
-    right_click(&mut app, Cmd::Row(2));
+    right_click(&mut app, Cmd::Task(TaskOp::Row(2)));
     let key = app.single_key().unwrap();
-    click(&mut app, Cmd::Pin);
+    click(&mut app, Cmd::Table(TableOp::Pin));
     assert!(app.tasks.rows[0].pinned);
     assert_eq!(app.snap.processes[app.tasks.rows[0].index].key, key);
     paint(&mut app, 1360, 850, 1.);
-    right_click(&mut app, Cmd::Row(0));
-    click(&mut app, Cmd::Menu(MenuKind::Copy));
+    right_click(&mut app, Cmd::Task(TaskOp::Row(0)));
+    click(&mut app, Cmd::Window(WindowOp::Menu(MenuKind::Copy)));
     overlay(&mut app);
-    click(&mut app, Cmd::Copy(CopyKind::Pid));
+    click(&mut app, Cmd::Control(ControlOp::Copy(CopyKind::Pid)));
     assert!(matches!(app.out.pop(), Some(WindowCmd::Copy(v)) if v == key.pid.to_string()));
     paint(&mut app, 1360, 850, 1.);
-    right_click(&mut app, Cmd::Sort(Column::Ram));
-    click(&mut app, Cmd::Column(Column::Ram));
+    right_click(&mut app, Cmd::Task(TaskOp::Sort(Column::Ram)));
+    click(&mut app, Cmd::Task(TaskOp::Column(Column::Ram)));
     assert!(!app.tasks.columns.contains(&Column::Ram));
     assert_eq!(app.tasks.by, Column::Name);
-    app.execute(Cmd::Column(Column::Name));
+    app.execute(Cmd::Task(TaskOp::Column(Column::Name)));
     assert!(app.tasks.columns.contains(&Column::Name));
-    app.execute(Cmd::Column(Column::Tcp));
+    app.execute(Cmd::Task(TaskOp::Column(Column::Tcp)));
     assert!(app.plan(false).tcp);
-    app.execute(Cmd::Column(Column::Tcp));
+    app.execute(Cmd::Task(TaskOp::Column(Column::Tcp)));
     assert!(!app.plan(false).tcp);
 }
 
@@ -141,15 +149,15 @@ fn actions_wait_for_confirmation_and_protect_pid_one() {
         Request::Tree,
         Request::Nice(5),
     ] {
-        app.execute(Cmd::Action(req));
+        app.execute(Cmd::Process(ProcessOp::Action(req)));
         assert!(matches!(&app.dialog, Some(Dialog::Action{keys,..}) if keys == &[key]));
         overlay(&mut app);
         press_key(&mut app, k::Escape);
         assert!(app.dialog.is_none() && app.pending.is_none());
     }
-    app.execute(Cmd::Action(Request::Nice(5)));
+    app.execute(Cmd::Process(ProcessOp::Action(Request::Nice(5))));
     overlay(&mut app);
-    click(&mut app, Cmd::Confirm);
+    click(&mut app, Cmd::Dialog(DialogOp::Confirm));
     let Some((id, Work::Apply(Action::Nice(5), keys))) = app.pending.take() else {
         panic!("wrong queued action")
     };
@@ -174,13 +182,13 @@ fn cpu_affinity_rejects_empty_selection_and_keeps_sparse_cpu_ids() {
         selected: [0].into(),
     });
     overlay(&mut app);
-    click(&mut app, Cmd::AllCpus);
-    click(&mut app, Cmd::AllCpus);
-    click(&mut app, Cmd::Confirm);
+    click(&mut app, Cmd::Process(ProcessOp::AllCpus));
+    click(&mut app, Cmd::Process(ProcessOp::AllCpus));
+    click(&mut app, Cmd::Dialog(DialogOp::Confirm));
     assert!(app.pending.is_none() && app.notice.as_ref().is_some_and(|n| n.error));
     overlay(&mut app);
-    click(&mut app, Cmd::CpuId(12));
-    click(&mut app, Cmd::Confirm);
+    click(&mut app, Cmd::Process(ProcessOp::CpuId(12)));
+    click(&mut app, Cmd::Dialog(DialogOp::Confirm));
     assert!(
         matches!(app.pending.take(), Some((_, Work::Apply(Action::Affinity(ids), keys))) if ids == [12] && keys == [key])
     );
@@ -189,10 +197,10 @@ fn cpu_affinity_rejects_empty_selection_and_keeps_sparse_cpu_ids() {
 #[test]
 fn late_disk_report_cannot_replace_a_new_request() {
     let mut app = app_for(Page::Performance);
-    app.execute(Cmd::Smart("nvme0n1".into()));
+    app.execute(Cmd::Dialog(DialogOp::Smart("nvme0n1".into())));
     let (a, _) = app.pending.take().unwrap();
     press_key(&mut app, k::Escape);
-    app.execute(Cmd::Smart("nvme1n1".into()));
+    app.execute(Cmd::Dialog(DialogOp::Smart("nvme1n1".into())));
     let (b, _) = app.pending.take().unwrap();
     app.completed(a, Outcome::Report("old".into(), vec!["old".into()]));
     assert!(matches!(app.dialog, Some(Dialog::Waiting { id, .. }) if id == b));
@@ -221,14 +229,22 @@ fn socket_menu_shows_the_owner_and_protects_listening_sockets() {
     snap.connections.retain(|c| c.id.local == addr);
     let me = snap.by_pid(std::process::id()).unwrap().key;
     app.accept(snap);
-    app.execute(Cmd::SocketPath);
-    app.execute(Cmd::Proto(ProtoFilter::Tcp4));
-    app.execute(Cmd::State(StateFilter::Listen));
+    app.execute(Cmd::Socket(SocketOp::SocketPath));
+    app.execute(Cmd::Socket(SocketOp::Proto(ProtoFilter::Tcp4)));
+    app.execute(Cmd::Socket(SocketOp::State(StateFilter::Listen)));
     assert_eq!(app.net.rows.len(), 1);
     paint(&mut app, 1360, 850, 1.);
-    right_click(&mut app, Cmd::Connection(0));
-    assert!(app.hits.iter().any(|h| h.cmd == Cmd::JumpProcess(me)));
-    assert!(!app.hits.iter().any(|h| h.cmd == Cmd::Disconnect));
+    right_click(&mut app, Cmd::Socket(SocketOp::Connection(0)));
+    assert!(
+        app.hits
+            .iter()
+            .any(|h| h.cmd == Cmd::Dialog(DialogOp::JumpProcess(me)))
+    );
+    assert!(
+        !app.hits
+            .iter()
+            .any(|h| h.cmd == Cmd::Dialog(DialogOp::Disconnect))
+    );
     press_key(&mut app, k::Escape);
     assert_eq!(copied(&mut app, CopyKind::Local), addr.to_string());
     assert_eq!(copied(&mut app, CopyKind::Pid), me.pid.to_string());
@@ -237,15 +253,15 @@ fn socket_menu_shows_the_owner_and_protects_listening_sockets() {
         app.snap.process(me).unwrap().identity.path
     );
     assert!(copied(&mut app, CopyKind::Rows).contains("LISTEN"));
-    app.execute(Cmd::Disconnect);
+    app.execute(Cmd::Dialog(DialogOp::Disconnect));
     assert!(app.dialog.is_none() && app.pending.is_none());
-    app.execute(Cmd::State(StateFilter::Connected));
-    app.execute(Cmd::Connection(0));
+    app.execute(Cmd::Socket(SocketOp::State(StateFilter::Connected)));
+    app.execute(Cmd::Socket(SocketOp::Connection(0)));
     assert_eq!(
         copied(&mut app, CopyKind::Remote),
         client.local_addr().unwrap().to_string()
     );
-    app.execute(Cmd::Pin);
+    app.execute(Cmd::Table(TableOp::Pin));
     assert!(app.net.pinned.contains(&app.net.selected.unwrap()));
     if app.net.selected(&app.snap).unwrap().can_disconnect() {
         press_key(&mut app, k::Delete);
@@ -257,7 +273,7 @@ fn socket_menu_shows_the_owner_and_protects_listening_sockets() {
     press_key(&mut app, k::Return);
     assert_eq!(app.page, Page::Processes);
     assert_eq!(app.pending_jump, Some(me));
-    app.execute(Cmd::JumpSockets(me));
+    app.execute(Cmd::Socket(SocketOp::JumpSockets(me)));
     assert_eq!(app.net.query, format!("pid:{}", me.pid));
     assert_eq!(app.net.protocol, ProtoFilter::All);
     assert_eq!(app.net.state, StateFilter::All);
@@ -298,13 +314,15 @@ fn device_pages_handle_missing_sensors_and_hot_unplug() {
         ("net", Device::Network("wlan0".into())),
         ("battery", Device::Battery("BAT0".into())),
     ] {
-        app.execute(Cmd::Search);
+        app.execute(Cmd::Control(ControlOp::Search));
         app.paste(q);
         press_key(&mut app, k::Return);
         paint(&mut app, 1360, 850, 1.);
         assert_eq!(app.history.selected, target);
         assert_eq!(
-            app.hits.iter().any(|h| matches!(h.cmd, Cmd::Smart(_))),
+            app.hits
+                .iter()
+                .any(|h| matches!(h.cmd, Cmd::Dialog(DialogOp::Smart(_)))),
             matches!(target, Device::Disk(_))
         );
         press_key(&mut app, k::Escape);
@@ -318,7 +336,7 @@ fn device_pages_handle_missing_sensors_and_hot_unplug() {
 #[test]
 fn invalid_background_jobs_report_errors_without_changing_the_selection() {
     let mut app = app_for(Page::Processes);
-    app.execute(Cmd::Row(0));
+    app.execute(Cmd::Task(TaskOp::Row(0)));
     let key = app.single_key();
     let invalid = ProcessKey {
         pid: u32::MAX,

@@ -153,7 +153,7 @@ impl App {
             c,
             rect(r.right() - 51, r.mid() - 13, 23, 26),
             Icon::Left,
-            Cmd::ShiftColumns(false),
+            Cmd::Table(TableOp::ShiftColumns(false)),
             "Предыдущий столбец",
             false,
         );
@@ -161,7 +161,7 @@ impl App {
             c,
             rect(r.right() - 27, r.mid() - 13, 23, 26),
             Icon::Right,
-            Cmd::ShiftColumns(true),
+            Cmd::Table(TableOp::ShiftColumns(true)),
             "Следующий столбец",
             false,
         );
@@ -205,7 +205,7 @@ impl App {
                 c,
                 rect(x, bar.mid() - 15, 30, 30),
                 Icon::More,
-                Cmd::Menu(MenuKind::Task),
+                Cmd::Window(WindowOp::Menu(MenuKind::Task)),
                 "Действия с процессом",
                 false,
             );
@@ -214,7 +214,7 @@ impl App {
                 c,
                 rect(x, bar.mid() - 14, 103, 28),
                 "Завершить",
-                Cmd::Action(Request::Terminate),
+                Cmd::Process(ProcessOp::Action(Request::Terminate)),
             );
             if let Some(key) = self.single_key() {
                 x -= 35;
@@ -222,7 +222,7 @@ impl App {
                     c,
                     rect(x, bar.mid() - 15, 30, 30),
                     Icon::Info,
-                    Cmd::Inspect,
+                    Cmd::Dialog(DialogOp::Inspect),
                     "Графики и сведения · Enter",
                     false,
                 );
@@ -231,7 +231,7 @@ impl App {
                     c,
                     rect(x, bar.mid() - 15, 30, 30),
                     Icon::Network,
-                    Cmd::JumpSockets(key),
+                    Cmd::Socket(SocketOp::JumpSockets(key)),
                     "Подключения процесса",
                     false,
                 );
@@ -248,14 +248,14 @@ impl App {
                 c,
                 rect(x - 214, bar.mid() - 14, 104, 28),
                 "Раскрыть",
-                Cmd::AllBranches(true),
+                Cmd::Task(TaskOp::AllBranches(true)),
                 false,
             );
             self.button(
                 c,
                 rect(x - 104, bar.mid() - 14, 104, 28),
                 "Свернуть",
-                Cmd::AllBranches(false),
+                Cmd::Task(TaskOp::AllBranches(false)),
                 false,
             );
         } else if groups != View::Map {
@@ -305,7 +305,7 @@ impl App {
                 Column::GpuMemory => "Память на всех GPU, включая общую с CPU · сортировать".into(),
                 _ => format!("{name} · сортировать"),
             };
-            let hot = self.hit(r, Cmd::Sort(col), tip);
+            let hot = self.hit(r, Cmd::Task(TaskOp::Sort(col)), tip);
             if hot {
                 c.fill(r, t.hover);
             }
@@ -391,7 +391,7 @@ impl App {
             };
             hits.push(Hit {
                 rect: r,
-                cmd: Cmd::Row(i),
+                cmd: Cmd::Task(TaskOp::Row(i)),
                 tip,
             });
             let ram_total = self.snap.system.memory.total.max(1) as f64;
@@ -412,7 +412,7 @@ impl App {
                         let dx = (row.depth as i32 * 16).min((cell.w - 120).max(0));
                         hits.push(Hit {
                             rect: rect(cell.x + dx, y, 24, ROW),
-                            cmd: Cmd::Expand(i),
+                            cmd: Cmd::Task(TaskOp::Expand(i)),
                             tip: if row.expanded {
                                 "Свернуть".into()
                             } else {
@@ -504,7 +504,7 @@ impl App {
             c,
             rect(bar.right() - 46, bar.mid() - 15, 32, 30),
             Icon::Refresh,
-            Cmd::Refresh,
+            Cmd::Control(ControlOp::Refresh),
             "Обновить · F5",
             false,
         );
@@ -533,7 +533,7 @@ impl App {
         for &(col, cell) in &cols {
             if self.hit(
                 cell,
-                Cmd::SortSocket(col),
+                Cmd::Socket(SocketOp::SortSocket(col)),
                 format!("{} · сортировать", col.label()),
             ) {
                 c.fill(cell, t.hover);
@@ -603,9 +603,9 @@ impl App {
                 );
             }
             let cmd = if row.group.is_some() {
-                Cmd::SocketGroup(i)
+                Cmd::Socket(SocketOp::SocketGroup(i))
             } else {
-                Cmd::Connection(i)
+                Cmd::Socket(SocketOp::Connection(i))
             };
             let tip = if hot && row.group.is_none() {
                 format!(
@@ -738,7 +738,7 @@ impl App {
                     c,
                     rect(x, bottom.mid() - 15, 114, 30),
                     "Разъединить",
-                    Cmd::Disconnect,
+                    Cmd::Dialog(DialogOp::Disconnect),
                 );
                 x -= 8;
             }
@@ -748,7 +748,7 @@ impl App {
                     c,
                     rect(x, bottom.mid() - 15, 116, 30),
                     "К процессу",
-                    Cmd::JumpProcess(key),
+                    Cmd::Dialog(DialogOp::JumpProcess(key)),
                     false,
                 );
             }
@@ -757,7 +757,7 @@ impl App {
                 c,
                 rect(x, bottom.mid() - 15, 34, 30),
                 Icon::Copy,
-                Cmd::Copy(CopyKind::Rows),
+                Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
                 "Скопировать строку",
                 false,
             );
@@ -809,7 +809,7 @@ impl App {
                 lines.push((
                     "Родитель".into(),
                     format!("{} · {}", parent.identity.name, p.parent),
-                    Some(Cmd::JumpProcess(parent.key)),
+                    Some(Cmd::Dialog(DialogOp::JumpProcess(parent.key))),
                 ));
             }
             lines.extend([
@@ -819,7 +819,7 @@ impl App {
                 (
                     "Приоритет nice".into(),
                     p.nice.to_string(),
-                    Some(Cmd::Menu(MenuKind::Priority)),
+                    Some(Cmd::Window(WindowOp::Menu(MenuKind::Priority))),
                 ),
                 (
                     "Время работы".into(),
@@ -845,7 +845,7 @@ impl App {
                         lines.push((
                             name,
                             metrics,
-                            Some(Cmd::Device(Device::Gpu(gpu.name.clone()))),
+                            Some(Cmd::Plot(PlotOp::Device(Device::Gpu(gpu.name.clone())))),
                         ));
                     }
                 }
@@ -867,7 +867,7 @@ impl App {
                 lines.push((
                     p.identity.name.clone(),
                     format!("PID {}", p.key.pid),
-                    Some(Cmd::JumpProcess(p.key)),
+                    Some(Cmd::Dialog(DialogOp::JumpProcess(p.key))),
                 ));
             }
         } else {
@@ -951,11 +951,11 @@ impl App {
             c,
             rect(head.right() - 54, head.mid() - 14, 28, 28),
             Icon::Copy,
-            Cmd::Copy(if selecting {
+            Cmd::Control(ControlOp::Copy(if selecting {
                 CopyKind::Rows
             } else {
                 CopyKind::System
-            }),
+            })),
             "Скопировать",
             false,
         );
@@ -964,9 +964,9 @@ impl App {
             rect(head.right() - 23, head.mid() - 14, 28, 28),
             Icon::Close,
             if selecting {
-                Cmd::Deselect
+                Cmd::Table(TableOp::Deselect)
             } else {
-                Cmd::Details
+                Cmd::Task(TaskOp::Details)
             },
             "Закрыть сведения",
             false,
@@ -989,7 +989,7 @@ impl App {
             {
                 let b = body.with_y(body.y + i as i32 * step, step);
                 if let Some(dev) = device
-                    && self.hit(b, Cmd::Device(dev), format!("{name} · {sub}"))
+                    && self.hit(b, Cmd::Plot(PlotOp::Device(dev)), format!("{name} · {sub}"))
                 {
                     c.round(b.inset(6, 1), 7, t.hover);
                 }
@@ -1008,7 +1008,11 @@ impl App {
         if !description.is_empty() && r.h > 400 {
             let path = inner.with_y(y - 9, 24);
             c.left(path, &description, 12, t.muted);
-            self.hit(path, Cmd::Copy(CopyKind::Path), description);
+            self.hit(
+                path,
+                Cmd::Control(ControlOp::Copy(CopyKind::Path)),
+                description,
+            );
             y += 24;
         }
         if let Some((key, resources)) = usage {
@@ -1061,9 +1065,9 @@ impl App {
                 "Подробнее"
             },
             if multi {
-                Cmd::Menu(MenuKind::Task)
+                Cmd::Window(WindowOp::Menu(MenuKind::Task))
             } else {
-                Cmd::Inspect
+                Cmd::Dialog(DialogOp::Inspect)
             },
             false,
         );
@@ -1071,7 +1075,7 @@ impl App {
             c,
             rect(inner.right() - w, btn_y + 1, w, 32),
             "Завершить",
-            Cmd::Action(Request::Terminate),
+            Cmd::Process(ProcessOp::Action(Request::Terminate)),
         );
     }
 
@@ -1156,7 +1160,7 @@ impl App {
             if r.w > 64 && r.h > 45 {
                 c.left(rect(r.x + 8, r.y + 24, r.w - 16, 17), &value, 12, t.label);
             }
-            self.hit(r, Cmd::Row(i), format!("{name} · {value}"));
+            self.hit(r, Cmd::Task(TaskOp::Row(i)), format!("{name} · {value}"));
         }
     }
 }

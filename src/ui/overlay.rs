@@ -13,13 +13,15 @@ impl App {
                     .map(|n| {
                         Item::new(
                             format!("Каждые {}", super::layout::interval(n)),
-                            Cmd::Interval(n),
+                            Cmd::Control(ControlOp::Interval(n)),
                         )
                         .checked(self.interval == n)
                     })
                     .collect();
                 out.push(Item::sep());
-                out.push(item("Обновить    F5", Cmd::Refresh).icon(Icon::Refresh));
+                out.push(
+                    item("Обновить    F5", Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh),
+                );
                 out.push(
                     item(
                         if self.paused {
@@ -27,7 +29,7 @@ impl App {
                         } else {
                             "Пауза"
                         },
-                        Cmd::Pause,
+                        Cmd::Control(ControlOp::Pause),
                     )
                     .icon(if self.paused { Icon::Play } else { Icon::Pause }),
                 );
@@ -35,41 +37,55 @@ impl App {
             }
             Options => {
                 let mut out = vec![
-                    item("Обновить    F5", Cmd::Refresh).icon(Icon::Refresh),
+                    item("Обновить    F5", Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh),
                     item(
                         if self.light {
                             "Тёмная тема"
                         } else {
                             "Светлая тема"
                         },
-                        Cmd::Light,
+                        Cmd::Window(WindowOp::Light),
                     )
                     .icon(if self.light { Icon::Moon } else { Icon::Sun }),
                 ];
                 if self.page != Page::Performance {
                     width = 297;
                     out.push(
-                        item("Фиксировать при наведении", Cmd::Freeze)
+                        item("Фиксировать при наведении", Cmd::Table(TableOp::Freeze))
                             .checked(self.views.pause_sort),
                     );
                 }
                 if self.page == Page::Connections {
-                    out.push(item("Путь к процессу", Cmd::SocketPath).checked(self.net.show_path));
-                    out.push(item("Только с владельцем", Cmd::HideSystem).checked(self.net.owned));
+                    out.push(
+                        item("Путь к процессу", Cmd::Socket(SocketOp::SocketPath))
+                            .checked(self.net.show_path),
+                    );
+                    out.push(
+                        item("Только с владельцем", Cmd::Table(TableOp::HideSystem))
+                            .checked(self.net.owned),
+                    );
                 }
                 if self.page == Page::Processes {
                     out.push(
-                        item("Скрыть потоки ядра", Cmd::HideSystem).checked(self.tasks.hide_kernel),
+                        item("Скрыть потоки ядра", Cmd::Table(TableOp::HideSystem))
+                            .checked(self.tasks.hide_kernel),
                     );
                     out.push(
-                        item("Сводка с графиками", Cmd::ToggleOverview)
+                        item("Сводка с графиками", Cmd::Table(TableOp::ToggleOverview))
                             .checked(self.views.overview),
                     );
-                    out.push(item("Столбцы процессов", Cmd::Menu(Columns)).icon(Icon::Columns));
-                    out.push(item("Вид процессов", Cmd::Menu(View)).icon(Icon::Grid));
+                    out.push(
+                        item("Столбцы процессов", Cmd::Window(WindowOp::Menu(Columns)))
+                            .icon(Icon::Columns),
+                    );
+                    out.push(
+                        item("Вид процессов", Cmd::Window(WindowOp::Menu(View))).icon(Icon::Grid),
+                    );
                 }
                 out.push(Item::sep());
-                out.push(item("Горячие клавиши   F1", Cmd::Help).icon(Icon::Keyboard));
+                out.push(
+                    item("Горячие клавиши   F1", Cmd::Window(WindowOp::Help)).icon(Icon::Keyboard),
+                );
                 out
             }
             Task => {
@@ -77,8 +93,9 @@ impl App {
                 let mut out = Vec::new();
                 if let Some(key) = self.single_key() {
                     out.extend([
-                        item("Подробнее    Enter", Cmd::Inspect).icon(Icon::Info),
-                        item("Подключения", Cmd::JumpSockets(key)).icon(Icon::Network),
+                        item("Подробнее    Enter", Cmd::Dialog(DialogOp::Inspect)).icon(Icon::Info),
+                        item("Подключения", Cmd::Socket(SocketOp::JumpSockets(key)))
+                            .icon(Icon::Network),
                     ]);
                 }
                 let pinned = self
@@ -93,33 +110,51 @@ impl App {
                         } else {
                             "Закрепить вверху"
                         },
-                        Cmd::Pin,
+                        Cmd::Table(TableOp::Pin),
                     )
                     .icon(Icon::Target),
                 );
-                out.push(item("Скопировать", Cmd::Menu(Copy)).icon(Icon::Copy));
+                out.push(item("Скопировать", Cmd::Window(WindowOp::Menu(Copy))).icon(Icon::Copy));
                 out.push(Item::sep());
                 out.extend([
-                    item("Изменить приоритет", Cmd::Menu(Priority)).icon(Icon::Activity),
-                    item("Назначить ядра", Cmd::Affinity).icon(Icon::Cpu),
-                    item("Приостановить", Cmd::Action(Request::Stop)).icon(Icon::Pause),
-                    item("Продолжить", Cmd::Action(Request::Continue)).icon(Icon::Play),
+                    item("Изменить приоритет", Cmd::Window(WindowOp::Menu(Priority)))
+                        .icon(Icon::Activity),
+                    item("Назначить ядра", Cmd::Process(ProcessOp::Affinity)).icon(Icon::Cpu),
+                    item(
+                        "Приостановить",
+                        Cmd::Process(ProcessOp::Action(Request::Stop)),
+                    )
+                    .icon(Icon::Pause),
+                    item(
+                        "Продолжить",
+                        Cmd::Process(ProcessOp::Action(Request::Continue)),
+                    )
+                    .icon(Icon::Play),
                     Item::sep(),
-                    item("Завершить    Delete", Cmd::Action(Request::Terminate))
-                        .icon(Icon::Stop)
-                        .danger(),
+                    item(
+                        "Завершить    Delete",
+                        Cmd::Process(ProcessOp::Action(Request::Terminate)),
+                    )
+                    .icon(Icon::Stop)
+                    .danger(),
                 ]);
                 if self.single_key().is_some() {
                     out.push(
-                        item("Завершить дерево", Cmd::Action(Request::Tree))
-                            .icon(Icon::Tree)
-                            .danger(),
+                        item(
+                            "Завершить дерево",
+                            Cmd::Process(ProcessOp::Action(Request::Tree)),
+                        )
+                        .icon(Icon::Tree)
+                        .danger(),
                     );
                 }
                 out.push(
-                    item("Завершить принудительно", Cmd::Action(Request::Kill))
-                        .icon(Icon::Close)
-                        .danger(),
+                    item(
+                        "Завершить принудительно",
+                        Cmd::Process(ProcessOp::Action(Request::Kill)),
+                    )
+                    .icon(Icon::Close)
+                    .danger(),
                 );
                 out
             }
@@ -140,7 +175,7 @@ impl App {
                 .map(|(n, label)| {
                     Item::new(
                         format!("{label}    nice {n}"),
-                        Cmd::Action(Request::Nice(n)),
+                        Cmd::Process(ProcessOp::Action(Request::Nice(n))),
                     )
                     .checked(nice == Some(n))
                 })
@@ -157,7 +192,7 @@ impl App {
                     .map(|&key| {
                         Item::new(
                             format!("К процессу   PID {}", key.pid),
-                            Cmd::JumpProcess(key),
+                            Cmd::Dialog(DialogOp::JumpProcess(key)),
                         )
                         .icon(Icon::Tasks)
                     })
@@ -169,11 +204,19 @@ impl App {
                         } else {
                             "Закрепить вверху"
                         },
-                        Cmd::Pin,
+                        Cmd::Table(TableOp::Pin),
                     )
                     .icon(Icon::Target),
-                    item("Скопировать строку", Cmd::Copy(CopyKind::Rows)).icon(Icon::Copy),
-                    item("Локальный адрес", Cmd::Copy(CopyKind::Local)).icon(Icon::Link),
+                    item(
+                        "Скопировать строку",
+                        Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
+                    )
+                    .icon(Icon::Copy),
+                    item(
+                        "Локальный адрес",
+                        Cmd::Control(ControlOp::Copy(CopyKind::Local)),
+                    )
+                    .icon(Icon::Link),
                 ]);
                 if conn.owners.iter().any(|&key| {
                     self.snap
@@ -181,16 +224,26 @@ impl App {
                         .is_some_and(|p| !p.identity.path.is_empty())
                 }) {
                     out.push(
-                        item("Скопировать путь", Cmd::Copy(CopyKind::Path)).icon(Icon::Folder),
+                        item(
+                            "Скопировать путь",
+                            Cmd::Control(ControlOp::Copy(CopyKind::Path)),
+                        )
+                        .icon(Icon::Folder),
                     );
                 }
                 if conn.id.remote.port() != 0 {
-                    out.push(item("Удалённый адрес", Cmd::Copy(CopyKind::Remote)).icon(Icon::Link));
+                    out.push(
+                        item(
+                            "Удалённый адрес",
+                            Cmd::Control(ControlOp::Copy(CopyKind::Remote)),
+                        )
+                        .icon(Icon::Link),
+                    );
                 }
                 if conn.can_disconnect() {
                     out.push(Item::sep());
                     out.push(
-                        item("Разъединить TCP", Cmd::Disconnect)
+                        item("Разъединить TCP", Cmd::Dialog(DialogOp::Disconnect))
                             .icon(Icon::Stop)
                             .danger(),
                     );
@@ -198,17 +251,23 @@ impl App {
                 out
             }
             Copy => vec![
-                item("Строки    Ctrl+C", Cmd::Copy(CopyKind::Rows)),
-                item("Имя", Cmd::Copy(CopyKind::Name)),
-                item("PID", Cmd::Copy(CopyKind::Pid)),
-                item("Путь к файлу", Cmd::Copy(CopyKind::Path)),
+                item(
+                    "Строки    Ctrl+C",
+                    Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
+                ),
+                item("Имя", Cmd::Control(ControlOp::Copy(CopyKind::Name))),
+                item("PID", Cmd::Control(ControlOp::Copy(CopyKind::Pid))),
+                item(
+                    "Путь к файлу",
+                    Cmd::Control(ControlOp::Copy(CopyKind::Path)),
+                ),
             ],
             View => vec![
-                item("Список", Cmd::View(super::View::List)).icon(Icon::List),
-                item("Приложения", Cmd::View(super::View::Apps)).icon(Icon::Grid),
-                item("Дерево", Cmd::View(super::View::Tree)).icon(Icon::Tree),
-                item("Распределение", Cmd::View(super::View::Map)).icon(Icon::Map),
-                item("Пользователи", Cmd::View(super::View::Users)).icon(Icon::Users),
+                item("Список", Cmd::Task(TaskOp::View(super::View::List))).icon(Icon::List),
+                item("Приложения", Cmd::Task(TaskOp::View(super::View::Apps))).icon(Icon::Grid),
+                item("Дерево", Cmd::Task(TaskOp::View(super::View::Tree))).icon(Icon::Tree),
+                item("Распределение", Cmd::Task(TaskOp::View(super::View::Map))).icon(Icon::Map),
+                item("Пользователи", Cmd::Task(TaskOp::View(super::View::Users))).icon(Icon::Users),
             ],
             Columns => {
                 width = 206;
@@ -216,25 +275,29 @@ impl App {
                     .into_iter()
                     .filter(|&v| v != Column::Name)
                     .map(|col| {
-                        item(col.label(), Cmd::Column(col))
+                        item(col.label(), Cmd::Task(TaskOp::Column(col)))
                             .checked(self.tasks.columns.contains(&col))
                     })
                     .collect()
             }
             Protocol => ProtoFilter::ALL
                 .into_iter()
-                .map(|p| item(p.label(), Cmd::Proto(p)).checked(p == self.net.protocol))
+                .map(|p| {
+                    item(p.label(), Cmd::Socket(SocketOp::Proto(p))).checked(p == self.net.protocol)
+                })
                 .collect(),
             State => StateFilter::ALL
                 .into_iter()
-                .map(|v| item(v.label(), Cmd::State(v)).checked(v == self.net.state))
+                .map(|v| {
+                    item(v.label(), Cmd::Socket(SocketOp::State(v))).checked(v == self.net.state)
+                })
                 .collect(),
             Device => self
                 .devices()
                 .into_iter()
                 .map(|(d, label)| {
                     let active = d == self.history.selected;
-                    Item::new(label, Cmd::Device(d)).checked(active)
+                    Item::new(label, Cmd::Plot(PlotOp::Device(d))).checked(active)
                 })
                 .collect(),
         };
@@ -254,13 +317,13 @@ impl App {
     pub(super) fn overlays(&mut self, c: &mut Canvas) {
         if let Some(dialog) = self.dialog.take() {
             self.hits.clear();
-            self.hit(self.size, Cmd::Cancel, "");
+            self.hit(self.size, Cmd::Dialog(DialogOp::Cancel), "");
             self.draw_dialog(c, &dialog);
             self.dialog = Some(dialog);
         }
         if let Some(menu) = self.menu.take() {
             self.hits.clear();
-            self.hit(self.size, Cmd::Cancel, "");
+            self.hit(self.size, Cmd::Dialog(DialogOp::Cancel), "");
             self.popup(c, &menu);
             self.menu = Some(menu);
         }
@@ -343,7 +406,7 @@ impl App {
                 13,
                 color,
             );
-            if matches!(item.cmd, Cmd::Menu(_)) {
+            if matches!(item.cmd, Cmd::Window(WindowOp::Menu(_))) {
                 c.icon(
                     Icon::Right,
                     rect(row.right() - 22, row.mid() - 7, 14, 14),
@@ -387,7 +450,7 @@ impl App {
             c,
             rect(r.right() - 27, r.y + 14, 30, 30),
             Icon::Close,
-            Cmd::Cancel,
+            Cmd::Dialog(DialogOp::Cancel),
             "Закрыть · Esc",
             false,
         );
@@ -437,14 +500,14 @@ impl App {
                     c,
                     rect(r.right() - 248, r.bottom() - 54, 127, 33),
                     "Скопировать",
-                    Cmd::Copy(CopyKind::Inspect),
+                    Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
                     false,
                 );
                 self.button(
                     c,
                     rect(r.right() - 111, r.bottom() - 54, 111, 33),
                     "Закрыть",
-                    Cmd::Cancel,
+                    Cmd::Dialog(DialogOp::Cancel),
                     true,
                 );
                 return;
@@ -487,7 +550,7 @@ impl App {
                     } else {
                         "Выбрать все"
                     },
-                    Cmd::AllCpus,
+                    Cmd::Process(ProcessOp::AllCpus),
                     false,
                 );
                 let grid = body.with_y(body.y + 42, body.h - 42);
@@ -515,7 +578,13 @@ impl App {
                         width - 6,
                         34,
                     );
-                    self.button(c, cell, &label, Cmd::CpuId(cpu), selected.contains(&cpu));
+                    self.button(
+                        c,
+                        cell,
+                        &label,
+                        Cmd::Process(ProcessOp::CpuId(cpu)),
+                        selected.contains(&cpu),
+                    );
                 }
                 self.scrollbar(c, Scroll::Inspect);
             }
@@ -525,14 +594,14 @@ impl App {
                     c,
                     rect(r.right() - 248, r.bottom() - 54, 127, 33),
                     "Скопировать",
-                    Cmd::Copy(CopyKind::Inspect),
+                    Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
                     false,
                 );
                 self.button(
                     c,
                     rect(r.right() - 111, r.bottom() - 54, 111, 33),
                     "Закрыть",
-                    Cmd::Cancel,
+                    Cmd::Dialog(DialogOp::Cancel),
                     true,
                 );
                 return;
@@ -569,7 +638,7 @@ impl App {
                     c,
                     rect(r.right() - 110, r.bottom() - 55, 110, 33),
                     "Закрыть",
-                    Cmd::Cancel,
+                    Cmd::Dialog(DialogOp::Cancel),
                     true,
                 );
                 return;
@@ -579,14 +648,14 @@ impl App {
             c,
             rect(r.right() - 258, r.bottom() - 53, 102, 34),
             "Отмена",
-            Cmd::Cancel,
+            Cmd::Dialog(DialogOp::Cancel),
             false,
         );
         let b = rect(r.right() - 145, r.bottom() - 53, 145, 34);
         if destructive {
-            self.danger(c, b, button, Cmd::Confirm);
+            self.danger(c, b, button, Cmd::Dialog(DialogOp::Confirm));
         } else {
-            self.button(c, b, button, Cmd::Confirm, true);
+            self.button(c, b, button, Cmd::Dialog(DialogOp::Confirm), true);
         }
     }
 }

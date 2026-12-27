@@ -16,7 +16,10 @@ impl App {
             .is_some_and(|h| {
                 matches!(
                     h.cmd,
-                    Cmd::Row(_) | Cmd::Expand(_) | Cmd::SocketGroup(_) | Cmd::Connection(_)
+                    Cmd::Task(TaskOp::Row(_))
+                        | Cmd::Task(TaskOp::Expand(_))
+                        | Cmd::Socket(SocketOp::SocketGroup(_))
+                        | Cmd::Socket(SocketOp::Connection(_))
                 )
             })
     }

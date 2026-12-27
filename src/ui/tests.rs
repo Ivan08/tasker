@@ -72,7 +72,7 @@ fn paint(app: &mut App, w: u32, h: u32, scale: f32) {
     assert!(
         app.hits
             .iter()
-            .any(|h| h.cmd == Cmd::Page(Page::Performance))
+            .any(|h| h.cmd == Cmd::Window(WindowOp::Page(Page::Performance)))
     );
 }
 
@@ -94,11 +94,11 @@ fn gpu_navigation_search_and_client_jump() {
     app.accept(frame(app.page));
     assert!(!app.want_gpu());
     app.refresh = false;
-    app.execute(Cmd::Search);
+    app.execute(Cmd::Control(ControlOp::Search));
     app.paste("ускоритель");
     assert_eq!(app.history.selected, Device::Gpu("card1".into()));
     assert!(app.refresh && app.want_gpu());
-    app.execute(Cmd::Clear);
+    app.execute(Cmd::Control(ControlOp::Clear));
     assert_eq!(
         app.history.sensors[&Device::Gpu("card1".into())][&Sensor::Temperature][0].value,
         55.
@@ -111,21 +111,21 @@ fn gpu_navigation_search_and_client_jump() {
     ] {
         for view in [GpuView::Overview, GpuView::Sensors, GpuView::Processes] {
             paint(&mut app, w, h, scale);
-            click(&mut app, Cmd::GpuView(view));
+            click(&mut app, Cmd::Plot(PlotOp::GpuView(view)));
             assert_eq!(app.views.gpu_view, view);
         }
-        app.execute(Cmd::Light);
+        app.execute(Cmd::Window(WindowOp::Light));
     }
     paint(&mut app, 1360, 850, 1.);
     let key = app.snap.by_pid(4).unwrap().key;
-    click(&mut app, Cmd::JumpProcess(key));
+    click(&mut app, Cmd::Dialog(DialogOp::JumpProcess(key)));
     assert_eq!(app.page, Page::Processes);
     assert!(!app.ready);
     app.accept(frame(Page::Performance));
     assert!(!app.ready);
     app.accept(frame(Page::Processes));
     assert_eq!(app.single_key(), Some(key));
-    app.execute(Cmd::Copy(CopyKind::System));
+    app.execute(Cmd::Control(ControlOp::Copy(CopyKind::System)));
     assert!(
         matches!(app.out.last(),Some(WindowCmd::Copy(s)) if s.contains("Ускоритель") && s.contains("VRAM"))
     );
@@ -136,7 +136,7 @@ fn freeze_order_only_keeps_positions_not_measurements() {
     let mut app = App::new(Page::Processes, 500, true, 1.);
     app.accept(frame(app.page));
     paint(&mut app, 1360, 850, 1.);
-    click(&mut app, Cmd::Row(0));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
     let selected = app.single_key().unwrap();
     let change = || {
         let mut f = frame(Page::Processes);
@@ -151,9 +151,9 @@ fn freeze_order_only_keeps_positions_not_measurements() {
     assert!(!app.frozen);
     assert_ne!(app.tasks.rows[0].usage.rss, 0);
     assert_eq!(app.single_key(), Some(selected));
-    app.execute(Cmd::Pin);
+    app.execute(Cmd::Table(TableOp::Pin));
     assert_eq!(app.tasks.rows[0].usage.rss, 0);
-    app.execute(Cmd::HideSystem);
+    app.execute(Cmd::Table(TableOp::HideSystem));
     let key = app.snap.by_pid(1).unwrap().key;
     app.jump(key);
     assert_eq!(app.single_key(), Some(key));
@@ -167,11 +167,11 @@ fn fast_page_switch_does_not_apply_old_data_or_row_actions() {
     app.accept(initial);
     assert!(!app.want_gpu());
     for view in [View::List, View::Map, View::Tree, View::Apps, View::Users] {
-        app.execute(Cmd::View(view));
+        app.execute(Cmd::Task(TaskOp::View(view)));
         paint(&mut app, 740, 495, 1.);
     }
     for page in [Page::Connections, Page::Performance, Page::Processes] {
-        app.execute(Cmd::Page(page));
+        app.execute(Cmd::Window(WindowOp::Page(page)));
         app.key(Key {
             sym: k::a,
             ch: None,
@@ -190,7 +190,7 @@ fn fast_page_switch_does_not_apply_old_data_or_row_actions() {
     assert!(!app.ready);
     app.accept(frame(Page::Processes));
     assert!(app.ready);
-    app.execute(Cmd::Search);
+    app.execute(Cmd::Control(ControlOp::Search));
     app.paste("Процесс 3");
     assert_eq!(app.tasks.matched, 1);
     app.key(Key {
@@ -200,7 +200,7 @@ fn fast_page_switch_does_not_apply_old_data_or_row_actions() {
         mods: Mods::default(),
     });
     assert_eq!(app.tasks.matched, 5);
-    app.execute(Cmd::Search);
+    app.execute(Cmd::Control(ControlOp::Search));
     app.paste("pid:2");
     assert_eq!(app.tasks.matched, 1);
 }
@@ -221,18 +221,24 @@ fn hybrid_core_filter_can_be_cleared() {
         })
         .collect();
     app.accept(snap);
-    app.execute(Cmd::CpuView(CpuView::Cores));
+    app.execute(Cmd::Plot(PlotOp::CpuView(CpuView::Cores)));
     for &(w, h) in &[(740, 495), (1360, 850)] {
         paint(&mut app, w, h, 1.);
-        click(&mut app, Cmd::CoreFilter(CoreKind::Efficiency));
+        click(
+            &mut app,
+            Cmd::Plot(PlotOp::CoreFilter(CoreKind::Efficiency)),
+        );
         assert_eq!(app.views.core_filter, CoreKind::Efficiency);
         paint(&mut app, w, h, 1.);
         assert!(
             !app.hits
                 .iter()
-                .any(|h| h.cmd == Cmd::Chart && h.tip.starts_with("CPU 0 "))
+                .any(|h| h.cmd == Cmd::Plot(PlotOp::Chart) && h.tip.starts_with("CPU 0 "))
         );
-        click(&mut app, Cmd::CoreFilter(CoreKind::Efficiency));
+        click(
+            &mut app,
+            Cmd::Plot(PlotOp::CoreFilter(CoreKind::Efficiency)),
+        );
         assert_eq!(app.views.core_filter, CoreKind::Unknown);
     }
 }
@@ -252,10 +258,10 @@ fn cpu_sensors_keep_physical_ids_without_polluting_gpu_history() {
     assert!(!readings.contains_key(&Sensor::Temperature));
     for (w, h) in [(740, 495), (1360, 850)] {
         paint(&mut app, w, h, 1.);
-        click(&mut app, Cmd::CpuView(CpuView::Sensors));
+        click(&mut app, Cmd::Plot(PlotOp::CpuView(CpuView::Sensors)));
         paint(&mut app, w, h, 1.);
         assert!(app.hits.iter().any(|h| h.tip.contains("Ядро 31")));
-        click(&mut app, Cmd::CpuView(CpuView::Overview));
+        click(&mut app, Cmd::Plot(PlotOp::CpuView(CpuView::Overview)));
     }
 }
 
@@ -286,9 +292,9 @@ fn title_click_drag_and_controls_are_distinct() {
     app.lost_focus();
     app.release();
     assert!(app.out.is_empty());
-    click(&mut app, Cmd::Pause);
+    click(&mut app, Cmd::Control(ControlOp::Pause));
     assert!(app.paused && app.out.is_empty());
-    click(&mut app, Cmd::Search);
+    click(&mut app, Cmd::Control(ControlOp::Search));
     assert!(app.searching && app.out.is_empty());
 }
 
@@ -317,7 +323,7 @@ fn process_charts_seed_measured_values_and_never_reuse_a_pid() {
     let key = app.snap.by_pid(3).unwrap().key;
     let idx = app.tasks.row_for(key, &app.snap.processes).unwrap();
     paint(&mut app, 1360, 850, 1.);
-    click(&mut app, Cmd::Row(idx));
+    click(&mut app, Cmd::Task(TaskOp::Row(idx)));
     assert!(app.views.details && app.want_gpu());
     assert_eq!(app.plan(false).selected, Some(key));
     assert!(!app.plan(false).tcp);
@@ -338,9 +344,9 @@ fn process_charts_seed_measured_values_and_never_reuse_a_pid() {
     }
     paint(&mut app, 1360, 850, 1.);
     assert!(app.hits.iter().any(|h| h.tip.contains("Резидентная")));
-    app.execute(Cmd::Deselect);
+    app.execute(Cmd::Table(TableOp::Deselect));
     paint(&mut app, 740, 495, 1.);
-    click(&mut app, Cmd::Row(idx));
+    click(&mut app, Cmd::Task(TaskOp::Row(idx)));
     paint(&mut app, 740, 495, 1.);
     assert!(app.views.drawer);
     assert!(app.hits.iter().any(|h| h.tip.contains("Приём")));
@@ -371,14 +377,18 @@ fn overview_sizing_search_and_detail_navigation() {
         (1920, 1080, 1.),
     ] {
         paint(&mut app, w, h, scale);
-        click(&mut app, Cmd::AllCharts);
+        click(&mut app, Cmd::Plot(PlotOp::AllCharts));
         paint(&mut app, w, h, scale);
         assert!(app.views.all_charts);
-        assert!(!app.hits.iter().any(|h| matches!(h.cmd, Cmd::CpuView(_))));
+        assert!(
+            !app.hits
+                .iter()
+                .any(|h| matches!(h.cmd, Cmd::Plot(PlotOp::CpuView(_))))
+        );
         let cards: Vec<_> = app
             .hits
             .iter()
-            .filter(|h| matches!(h.cmd, Cmd::Device(_)))
+            .filter(|h| matches!(h.cmd, Cmd::Plot(PlotOp::Device(_))))
             .collect();
         assert!(cards.len() >= 4);
         for (i, h) in cards.iter().enumerate() {
@@ -391,18 +401,18 @@ fn overview_sizing_search_and_detail_navigation() {
                     .all(|other| !other.rect.contains((h.rect.cx(), h.rect.mid())))
             );
         }
-        click(&mut app, Cmd::Device(Device::Memory));
+        click(&mut app, Cmd::Plot(PlotOp::Device(Device::Memory)));
         assert!(!app.views.all_charts && app.history.selected == Device::Memory);
     }
-    app.execute(Cmd::AllCharts);
-    app.execute(Cmd::Search);
+    app.execute(Cmd::Plot(PlotOp::AllCharts));
+    app.execute(Cmd::Control(ControlOp::Search));
     app.paste("gpu");
     paint(&mut app, 1360, 850, 1.);
     assert!(app.views.all_charts);
     assert_eq!(
         app.hits
             .iter()
-            .filter(|h| matches!(h.cmd, Cmd::Device(_)))
+            .filter(|h| matches!(h.cmd, Cmd::Plot(PlotOp::Device(_))))
             .count(),
         1
     );
@@ -444,7 +454,7 @@ fn animation_changes_only_graph_pixels_and_stops_on_pause() {
     app.motion
         .scroll(&mut alternate, 1360, t + Duration::from_millis(450), 1);
     assert_eq!(alternate, pixels);
-    app.execute(Cmd::Pause);
+    app.execute(Cmd::Control(ControlOp::Pause));
     app.paint(&mut pixels, 1360, 850, 1.);
     assert!(app.animation_deadline().is_none());
 }
@@ -518,7 +528,12 @@ fn scrolling_keeps_the_tooltip_pixels_and_updates_the_hovered_chart() {
     }
     let mut pixels = vec![0; 1360 * 850 * 4];
     app.paint(&mut pixels, 1360, 850, 1.);
-    let r = app.hits.iter().find(|h| h.cmd == Cmd::Chart).unwrap().rect;
+    let r = app
+        .hits
+        .iter()
+        .find(|h| h.cmd == Cmd::Plot(PlotOp::Chart))
+        .unwrap()
+        .rect;
     app.motion(r.cx(), r.mid());
     app.paint(&mut pixels, 1360, 850, 1.);
     let mut alternate = pixels.clone();
@@ -556,14 +571,21 @@ fn optional_path_header_fits_and_sort_reverts_when_hidden() {
     app.accept(frame(app.page));
     paint(&mut app, 1360, 850, 1.);
     assert!(!app.net.show_path);
-    click(&mut app, Cmd::SocketPath);
+    click(&mut app, Cmd::Socket(SocketOp::SocketPath));
     paint(&mut app, 1360, 850, 1.);
     for col in SocketColumn::ALL {
-        assert!(app.hits.iter().any(|h| h.cmd == Cmd::SortSocket(col)));
+        assert!(
+            app.hits
+                .iter()
+                .any(|h| h.cmd == Cmd::Socket(SocketOp::SortSocket(col)))
+        );
     }
-    click(&mut app, Cmd::SortSocket(SocketColumn::Path));
+    click(
+        &mut app,
+        Cmd::Socket(SocketOp::SortSocket(SocketColumn::Path)),
+    );
     assert_eq!(app.net.by, SocketColumn::Path);
-    click(&mut app, Cmd::SocketPath);
+    click(&mut app, Cmd::Socket(SocketOp::SocketPath));
     assert!(!app.net.show_path);
     assert_eq!(app.net.by, SocketColumn::Process);
 }
@@ -605,7 +627,7 @@ fn single_click_live_numbers_double_click_live_charts() {
     app.accept(inspect_frame(base, 1));
     let key = app.snap.by_pid(5).unwrap().key;
     paint(&mut app, 1360, 850, 1.);
-    click(&mut app, Cmd::Row(0));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
     let mut before = vec![0; 1360 * 850 * 4];
     app.paint(&mut before, 1360, 850, 1.);
     assert!(app.dialog.is_none() && app.pending.is_none());
@@ -613,7 +635,7 @@ fn single_click_live_numbers_double_click_live_charts() {
     app.accept(inspect_frame(base + Duration::from_secs(4), 2));
     app.paint(&mut after, 1360, 850, 1.);
     assert!(app.animation_deadline().is_none());
-    assert!(!app.hits.iter().any(|h| h.cmd == Cmd::Chart));
+    assert!(!app.hits.iter().any(|h| h.cmd == Cmd::Plot(PlotOp::Chart)));
     let rows = app
         .hits
         .iter()
@@ -636,8 +658,8 @@ fn single_click_live_numbers_double_click_live_charts() {
     }
     assert_eq!(count, 6);
     app.input.last_click = None;
-    click(&mut app, Cmd::Row(0));
-    click(&mut app, Cmd::Row(0));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
     assert!(
         matches!(&app.dialog,Some(Dialog::Inspect(d)) if d.key==key && d.tab==ProcessTab::Load)
     );
@@ -647,15 +669,14 @@ fn single_click_live_numbers_double_click_live_charts() {
     let plots: Vec<_> = app
         .hits
         .iter()
-        .filter(|h| h.cmd == Cmd::Chart)
+        .filter(|h| h.cmd == Cmd::Plot(PlotOp::Chart))
         .map(|h| h.rect)
         .collect();
     assert_eq!(plots.len(), 6);
-    assert!(
-        !app.hits
-            .iter()
-            .any(|h| matches!(h.cmd, Cmd::Row(_) | Cmd::Page(_)))
-    );
+    assert!(!app.hits.iter().any(|h| matches!(
+        h.cmd,
+        Cmd::Task(TaskOp::Row(_)) | Cmd::Window(WindowOp::Page(_))
+    )));
     assert_eq!(app.history.line(Series::TaskCpu).unwrap().len(), 3);
     let t = app
         .animation_deadline()
@@ -670,7 +691,7 @@ fn single_click_live_numbers_double_click_live_charts() {
                 && plot.contains((change.right() - 1, change.bottom() - 1))
         })
     }));
-    app.execute(Cmd::Copy(CopyKind::Inspect));
+    app.execute(Cmd::Control(ControlOp::Copy(CopyKind::Inspect)));
     let Some(WindowCmd::Copy(text)) = app.out.pop() else {
         panic!("no live data copied")
     };
@@ -703,14 +724,22 @@ fn double_click_survives_drawer_or_table_reflow_and_dialog_resize() {
         app.views.details = false;
         app.accept(frame(app.page));
         paint(&mut app, w, h, 1.);
-        let row = app.hits.iter().find(|h| h.cmd == Cmd::Row(0)).unwrap().rect;
+        let row = app
+            .hits
+            .iter()
+            .find(|h| h.cmd == Cmd::Task(TaskOp::Row(0)))
+            .unwrap()
+            .rect;
         app.motion(row.right() - 70, row.mid());
         app.press(1, Mods::default());
         app.release();
         let key = app.single_key().unwrap();
         paint(&mut app, w, h, 1.);
         assert!(app.dialog.is_none());
-        assert_ne!(app.hovered().map(|i| &app.hits[i].cmd), Some(&Cmd::Row(0)));
+        assert_ne!(
+            app.hovered().map(|i| &app.hits[i].cmd),
+            Some(&Cmd::Task(TaskOp::Row(0)))
+        );
         app.input.last_click.as_mut().unwrap().at = Instant::now();
         app.press(1, Mods::default());
         app.release();
@@ -723,11 +752,15 @@ fn double_click_survives_drawer_or_table_reflow_and_dialog_resize() {
             assert_eq!(
                 app.hits
                     .iter()
-                    .filter(|h| matches!(h.cmd, Cmd::InspectTab(_)))
+                    .filter(|h| matches!(h.cmd, Cmd::Dialog(DialogOp::InspectTab(_))))
                     .count(),
                 5
             );
-            let plots: Vec<_> = app.hits.iter().filter(|h| h.cmd == Cmd::Chart).collect();
+            let plots: Vec<_> = app
+                .hits
+                .iter()
+                .filter(|h| h.cmd == Cmd::Plot(PlotOp::Chart))
+                .collect();
             assert_eq!(plots.len(), 6);
             for (i, p) in plots.iter().enumerate() {
                 let r = p.rect;
@@ -752,7 +785,7 @@ fn inspector_freezes_on_exit_and_rejects_recycled_pid() {
     let mut app = App::new(Page::Processes, 1000, false, 1.);
     let at = Instant::now();
     app.accept(inspect_frame(at, 1));
-    app.execute(Cmd::Row(0));
+    app.execute(Cmd::Task(TaskOp::Row(0)));
     let key = app.single_key().unwrap();
     press_key(&mut app, k::Return);
     let mut hidden = inspect_frame(at + Duration::from_secs(1), 2);
@@ -773,12 +806,16 @@ fn inspector_freezes_on_exit_and_rejects_recycled_pid() {
     let mut pixels = vec![0; 740 * 495 * 4];
     app.paint(&mut pixels, 740, 495, 1.);
     assert!(app.animation_deadline().is_none());
-    assert!(!app.hits.iter().any(|h| h.cmd == Cmd::Pause));
-    app.execute(Cmd::Copy(CopyKind::Inspect));
+    assert!(
+        !app.hits
+            .iter()
+            .any(|h| h.cmd == Cmd::Control(ControlOp::Pause))
+    );
+    app.execute(Cmd::Control(ControlOp::Copy(CopyKind::Inspect)));
     assert!(
         matches!(app.out.pop(),Some(WindowCmd::Copy(s)) if s.contains("22.0 МиБ") && !s.contains("70.0 МиБ"))
     );
-    app.execute(Cmd::Cancel);
+    app.execute(Cmd::Dialog(DialogOp::Cancel));
     assert!(app.history.line(Series::TaskCpu).is_none());
 }
 
@@ -786,7 +823,7 @@ fn inspector_freezes_on_exit_and_rejects_recycled_pid() {
 fn inspector_loads_snapshot_tabs_lazily_and_ignores_late_replies() {
     let mut app = App::new(Page::Processes, 1000, false, 1.);
     app.accept(frame(app.page));
-    app.execute(Cmd::Row(0));
+    app.execute(Cmd::Task(TaskOp::Row(0)));
     let key = app.single_key().unwrap();
     press_key(&mut app, k::Return);
     assert!(app.pending.is_none());
@@ -794,8 +831,8 @@ fn inspector_loads_snapshot_tabs_lazily_and_ignores_late_replies() {
     let (old_id, work) = app.pending.take().unwrap();
     assert!(matches!(work,Work::Inspect(k) if k==key));
     press_key(&mut app, k::Escape);
-    app.execute(Cmd::Row(1));
-    app.execute(Cmd::Inspect);
+    app.execute(Cmd::Task(TaskOp::Row(1)));
+    app.execute(Cmd::Dialog(DialogOp::Inspect));
     press_key(&mut app, k::Left);
     let (id, work) = app.pending.take().unwrap();
     assert!(matches!(work,Work::Inspect(k) if k!=key));
@@ -820,7 +857,7 @@ fn inspector_loads_snapshot_tabs_lazily_and_ignores_late_replies() {
         (ProcessTab::Threads, "thread"),
         (ProcessTab::Files, "file"),
     ] {
-        app.execute(Cmd::InspectTab(tab));
+        app.execute(Cmd::Dialog(DialogOp::InspectTab(tab)));
         let mut pixels = vec![0; 740 * 495 * 4];
         app.paint(&mut pixels, 740, 495, 1.);
         assert!(app.pending.is_none());
@@ -829,7 +866,7 @@ fn inspector_loads_snapshot_tabs_lazily_and_ignores_late_replies() {
     }
     press_key(&mut app, k::F5);
     let (id, _) = app.pending.take().unwrap();
-    app.execute(Cmd::InspectTab(ProcessTab::Load));
+    app.execute(Cmd::Dialog(DialogOp::InspectTab(ProcessTab::Load)));
     app.completed(id, result("new"));
     assert!(matches!(&app.dialog,Some(Dialog::Inspect(d)) if d.tab==ProcessTab::Load));
     press_key(&mut app, k::Left);
@@ -844,9 +881,14 @@ fn narrow_list_can_switch_processes_and_open_tree_parent() {
     let parent = snap.processes[4].key;
     app.accept(snap);
     paint(&mut app, 740, 495, 1.);
-    click(&mut app, Cmd::Row(0));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
     paint(&mut app, 740, 495, 1.);
-    let row = app.hits.iter().find(|h| h.cmd == Cmd::Row(0)).unwrap().rect;
+    let row = app
+        .hits
+        .iter()
+        .find(|h| h.cmd == Cmd::Task(TaskOp::Row(0)))
+        .unwrap()
+        .rect;
     let side = app
         .hits
         .iter()
@@ -854,24 +896,24 @@ fn narrow_list_can_switch_processes_and_open_tree_parent() {
         .unwrap()
         .rect;
     assert!(row.right() < side.x);
-    click(&mut app, Cmd::Row(1));
+    click(&mut app, Cmd::Task(TaskOp::Row(1)));
     assert_ne!(app.single_key(), Some(parent));
     assert!(app.dialog.is_none());
-    app.execute(Cmd::View(View::Tree));
+    app.execute(Cmd::Task(TaskOp::View(View::Tree)));
     paint(&mut app, 740, 495, 1.);
     let idx = app.tasks.row_for(parent, &app.snap.processes).unwrap();
-    click(&mut app, Cmd::Expand(idx));
+    click(&mut app, Cmd::Task(TaskOp::Expand(idx)));
     paint(&mut app, 740, 495, 1.);
     assert!(app.tasks.rows[idx].expanded);
-    click(&mut app, Cmd::Row(idx));
-    click(&mut app, Cmd::Row(idx));
+    click(&mut app, Cmd::Task(TaskOp::Row(idx)));
+    click(&mut app, Cmd::Task(TaskOp::Row(idx)));
     assert!(matches!(&app.dialog,Some(Dialog::Inspect(d)) if d.key==parent));
-    app.execute(Cmd::Cancel);
+    app.execute(Cmd::Dialog(DialogOp::Cancel));
     assert!(app.tasks.rows[idx].expanded);
-    app.execute(Cmd::View(View::Users));
+    app.execute(Cmd::Task(TaskOp::View(View::Users)));
     paint(&mut app, 740, 495, 1.);
-    click(&mut app, Cmd::Row(0));
-    click(&mut app, Cmd::Row(0));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
+    click(&mut app, Cmd::Task(TaskOp::Row(0)));
     assert!(app.dialog.is_none() && app.tasks.rows[0].expanded);
 }
 

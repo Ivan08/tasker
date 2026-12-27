@@ -60,7 +60,7 @@ impl App {
             let r = rect(x, area.y, area.x + (i + 1) * area.w / n - x, area.h);
             let hot = self.hit(
                 r,
-                Cmd::Device(key.clone()),
+                Cmd::Plot(PlotOp::Device(key.clone())),
                 "Открыть на вкладке «Производительность»",
             );
             if hot {

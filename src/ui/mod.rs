@@ -1,6 +1,7 @@
 use crate::work::{Outcome, Work};
 mod canvas;
 mod charts;
+mod commands;
 mod curve;
 mod events;
 mod icons;
@@ -21,6 +22,7 @@ mod tables;
 mod tests;
 
 use canvas::*;
+use commands::*;
 use icons::Icon;
 use inspect::{Inspection, ProcessTab};
 use std::collections::{HashMap, HashSet};
@@ -140,67 +142,6 @@ enum CopyKind {
     Remote,
     Inspect,
     System,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Cmd {
-    Nothing,
-    Drag,
-    Minimize,
-    Maximize,
-    Close,
-    Search,
-    Clear,
-    Page(Page),
-    Pause,
-    Refresh,
-    Interval(u64),
-    Light,
-    Help,
-    Menu(MenuKind),
-    View(View),
-    Mine,
-    HideSystem,
-    Pin,
-    Freeze,
-    Details,
-    MapCpu,
-    ToggleOverview,
-    AllBranches(bool),
-    ShiftColumns(bool),
-    Column(Column),
-    Sort(Column),
-    Row(usize),
-    Expand(usize),
-    Deselect,
-    Connection(usize),
-    SocketGroup(usize),
-    SortSocket(SocketColumn),
-    GroupSockets,
-    SocketPath,
-    AllCharts,
-    Proto(ProtoFilter),
-    State(StateFilter),
-    JumpProcess(ProcessKey),
-    JumpSockets(ProcessKey),
-    Disconnect,
-    Device(Device),
-    CpuView(CpuView),
-    CoreFilter(CoreKind),
-    Kernel,
-    Chart,
-    GpuView(GpuView),
-    GpuSort,
-    Copy(CopyKind),
-    Inspect,
-    Smart(String),
-    InspectTab(ProcessTab),
-    Action(Request),
-    Affinity,
-    CpuId(u32),
-    AllCpus,
-    Confirm,
-    Cancel,
-    Scrollbar(Scroll),
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Request {

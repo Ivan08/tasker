@@ -148,14 +148,14 @@ impl App {
 
     fn titlebar(&mut self, c: &mut Canvas, r: Rect, pad: i32) {
         let t = c.t;
-        self.hit(r, Cmd::Drag, "");
+        self.hit(r, Cmd::Window(WindowOp::Drag), "");
         c.icon(Icon::Mark, rect(pad + 3, r.mid() - 14, 28, 28), 0);
         c.strong(rect(pad + 41, 0, 106, 54), "Tasker", 19, t.text);
         let mut x = r.right() - 6;
         for (cmd, icon, tip) in [
-            (Cmd::Close, Icon::Close, "Закрыть"),
+            (Cmd::Window(WindowOp::Close), Icon::Close, "Закрыть"),
             (
-                Cmd::Maximize,
+                Cmd::Window(WindowOp::Maximize),
                 if self.maximized {
                     Icon::Restore
                 } else {
@@ -163,11 +163,11 @@ impl App {
                 },
                 "Развернуть или восстановить",
             ),
-            (Cmd::Minimize, Icon::Minimize, "Свернуть"),
+            (Cmd::Window(WindowOp::Minimize), Icon::Minimize, "Свернуть"),
         ] {
             x -= 38;
             let area = rect(x, 7, 38, 38);
-            let close = cmd == Cmd::Close;
+            let close = cmd == Cmd::Window(WindowOp::Close);
             let hot = self.hit(area, cmd, tip);
             if hot {
                 c.round(area, 6, if close { 0xcf394e } else { t.hover });
@@ -185,7 +185,7 @@ impl App {
             c,
             rect(x, 10, 34, 34),
             Icon::More,
-            Cmd::Menu(MenuKind::Options),
+            Cmd::Window(WindowOp::Menu(MenuKind::Options)),
             "Вид и горячие клавиши",
             false,
         );
@@ -195,7 +195,7 @@ impl App {
                 c,
                 rect(x, 10, 34, 34),
                 if self.light { Icon::Moon } else { Icon::Sun },
-                Cmd::Light,
+                Cmd::Window(WindowOp::Light),
                 "Сменить тему",
                 false,
             );
@@ -206,7 +206,7 @@ impl App {
             c,
             toggle,
             if self.paused { Icon::Play } else { Icon::Pause },
-            Cmd::Pause,
+            Cmd::Control(ControlOp::Pause),
             if self.paused {
                 "Продолжить обновление · Пробел"
             } else {
@@ -217,7 +217,11 @@ impl App {
         let w = if self.paused { 92 } else { 82 };
         x -= w;
         let live = rect(x, 10, w, 34);
-        let hot = self.hit(live, Cmd::Menu(MenuKind::Interval), "Интервал обновления");
+        let hot = self.hit(
+            live,
+            Cmd::Window(WindowOp::Menu(MenuKind::Interval)),
+            "Интервал обновления",
+        );
         if hot {
             c.round(live, 6, t.hover);
         }
@@ -245,7 +249,7 @@ impl App {
 
     fn search_box(&mut self, c: &mut Canvas, r: Rect) {
         let t = c.t;
-        self.hit(r, Cmd::Search, "Поиск · Ctrl+F");
+        self.hit(r, Cmd::Control(ControlOp::Search), "Поиск · Ctrl+F");
         let filtered = !self.query().is_empty();
         c.panel(
             r,
@@ -288,7 +292,7 @@ impl App {
                 c,
                 rect(r.right() - 30, r.mid() - 13, 26, 26),
                 Icon::Close,
-                Cmd::Clear,
+                Cmd::Control(ControlOp::Clear),
                 "Очистить · Esc",
                 false,
             );
@@ -330,7 +334,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, 34, 32),
                     Icon::Details,
-                    Cmd::Details,
+                    Cmd::Task(TaskOp::Details),
                     "Сведения о системе или процессе",
                     if r.w >= 970 {
                         self.views.details
@@ -343,7 +347,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, 34, 32),
                     Icon::Columns,
-                    Cmd::Menu(MenuKind::Columns),
+                    Cmd::Window(WindowOp::Menu(MenuKind::Columns)),
                     "Выбрать столбцы",
                     false,
                 );
@@ -352,7 +356,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, 34, 32),
                     Icon::User,
-                    Cmd::Mine,
+                    Cmd::Table(TableOp::Mine),
                     "Только мои процессы",
                     self.tasks.mine,
                 );
@@ -367,7 +371,7 @@ impl App {
                         } else {
                             "Память"
                         },
-                        Cmd::MapCpu,
+                        Cmd::Task(TaskOp::MapCpu),
                         true,
                     );
                 }
@@ -386,7 +390,7 @@ impl App {
                         c,
                         rect(right + 3 + idx as i32 * 35, r.mid() - 14, 33, 28),
                         icon,
-                        Cmd::View(mode),
+                        Cmd::Task(TaskOp::View(mode)),
                         label,
                         self.tasks.view == mode,
                     );
@@ -398,7 +402,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, 34, 32),
                     Icon::Folder,
-                    Cmd::SocketPath,
+                    Cmd::Socket(SocketOp::SocketPath),
                     "Путь к процессу, который держит порт",
                     self.net.show_path,
                 );
@@ -407,7 +411,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, 34, 32),
                     Icon::User,
-                    Cmd::Mine,
+                    Cmd::Table(TableOp::Mine),
                     "Только мои подключения",
                     self.net.mine,
                 );
@@ -416,7 +420,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, 34, 32),
                     Icon::Grid,
-                    Cmd::GroupSockets,
+                    Cmd::Socket(SocketOp::GroupSockets),
                     "Группировать по приложению",
                     self.net.grouped,
                 );
@@ -426,7 +430,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, width, 32),
                     self.net.state.label(),
-                    Cmd::Menu(MenuKind::State),
+                    Cmd::Window(WindowOp::Menu(MenuKind::State)),
                     self.net.state != StateFilter::All,
                 );
                 right -= width + 7;
@@ -434,7 +438,7 @@ impl App {
                     c,
                     rect(right, r.mid() - 16, width, 32),
                     self.net.protocol.label(),
-                    Cmd::Menu(MenuKind::Protocol),
+                    Cmd::Window(WindowOp::Menu(MenuKind::Protocol)),
                     self.net.protocol != ProtoFilter::All,
                 );
             }
@@ -449,7 +453,7 @@ impl App {
                         } else {
                             "Все графики"
                         },
-                        Cmd::AllCharts,
+                        Cmd::Plot(PlotOp::AllCharts),
                         self.views.all_charts,
                     );
                 } else {
@@ -458,7 +462,7 @@ impl App {
                         c,
                         rect(right + 4, r.mid() - 16, 34, 32),
                         Icon::Grid,
-                        Cmd::AllCharts,
+                        Cmd::Plot(PlotOp::AllCharts),
                         "Все графики",
                         false,
                     );
@@ -471,7 +475,7 @@ impl App {
                                 c,
                                 rect(right + 4, r.mid() - 16, 34, 32),
                                 Icon::Activity,
-                                Cmd::Kernel,
+                                Cmd::Plot(PlotOp::Kernel),
                                 "Показывать время ядра ОС",
                                 self.views.kernel,
                             );
@@ -488,7 +492,7 @@ impl App {
                                 c,
                                 rect(right, r.mid() - 16, width - 6, 32),
                                 label,
-                                Cmd::CpuView(view),
+                                Cmd::Plot(PlotOp::CpuView(view)),
                                 self.views.cpu_view == view,
                             );
                         }
@@ -501,7 +505,7 @@ impl App {
                             c,
                             rect(right, r.mid() - 16, 101, 32),
                             "SMART",
-                            Cmd::Smart(id.clone()),
+                            Cmd::Dialog(DialogOp::Smart(id.clone())),
                             false,
                         );
                     }
@@ -516,7 +520,7 @@ impl App {
                                 c,
                                 rect(right, r.mid() - 16, width - 6, 32),
                                 label,
-                                Cmd::GpuView(view),
+                                Cmd::Plot(PlotOp::GpuView(view)),
                                 self.views.gpu_view == view,
                             );
                         }
@@ -527,7 +531,7 @@ impl App {
                             c,
                             rect(right, r.mid() - 16, 36, 32),
                             Icon::List,
-                            Cmd::Menu(MenuKind::Device),
+                            Cmd::Window(WindowOp::Menu(MenuKind::Device)),
                             "Устройства",
                             false,
                         );
@@ -546,7 +550,11 @@ impl App {
                 c.measure(label, 14, true) + 40
             };
             let b = rect(x, r.y + 2, w, r.h - 4);
-            let hot = self.hit(b, Cmd::Page(page), format!("{title} · Ctrl+{}", idx + 1));
+            let hot = self.hit(
+                b,
+                Cmd::Window(WindowOp::Page(page)),
+                format!("{title} · Ctrl+{}", idx + 1),
+            );
             if hot && !active {
                 c.round(b.inset(1, 3), 7, t.hover);
             }
@@ -570,7 +578,11 @@ impl App {
             x += w + if compact { 2 } else { 12 };
         }
         if right > x {
-            self.hit(rect(x, r.y, right - x, r.h), Cmd::Drag, "");
+            self.hit(
+                rect(x, r.y, right - x, r.h),
+                Cmd::Window(WindowOp::Drag),
+                "",
+            );
         }
         c.fill(rect(r.x, r.bottom(), r.w, 1), t.border);
     }

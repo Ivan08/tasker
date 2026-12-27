@@ -155,7 +155,7 @@ impl App {
                 c,
                 rect(left, body.y, right - left, 33),
                 &tab.label(d.data.as_deref()),
-                Cmd::InspectTab(tab),
+                Cmd::Dialog(DialogOp::InspectTab(tab)),
                 tab == d.tab,
             );
         }
@@ -186,7 +186,14 @@ impl App {
                 } else {
                     (Icon::Pause, "Приостановить мониторинг · Пробел")
                 };
-                self.tool(c, rect(x, footer.y, 32, 32), icon, Cmd::Pause, hint, false);
+                self.tool(
+                    c,
+                    rect(x, footer.y, 32, 32),
+                    icon,
+                    Cmd::Control(ControlOp::Pause),
+                    hint,
+                    false,
+                );
                 x += 41;
             }
             c.dot(
@@ -292,7 +299,7 @@ impl App {
             let (icon, color) = m.style(t);
             let link = m.series == Series::TaskRx;
             let cmd = if link {
-                Cmd::JumpSockets(key)
+                Cmd::Socket(SocketOp::JumpSockets(key))
             } else {
                 Cmd::Nothing
             };
@@ -441,7 +448,7 @@ impl App {
             }
             self.hits.push(Hit {
                 rect: b,
-                cmd: Cmd::Chart,
+                cmd: Cmd::Plot(PlotOp::Chart),
                 tip,
             });
         }
