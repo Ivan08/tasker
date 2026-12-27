@@ -229,32 +229,7 @@ fn socket_menu_shows_the_owner_and_protects_listening_sockets() {
     snap.connections.retain(|c| c.id.local == addr);
     let me = snap.by_pid(std::process::id()).unwrap().key;
     app.accept(snap);
-    app.execute(Cmd::Socket(SocketOp::SocketPath));
-    app.execute(Cmd::Socket(SocketOp::Proto(ProtoFilter::Tcp4)));
-    app.execute(Cmd::Socket(SocketOp::State(StateFilter::Listen)));
-    assert_eq!(app.net.rows.len(), 1);
-    paint(&mut app, 1360, 850, 1.);
-    right_click(&mut app, Cmd::Socket(SocketOp::Connection(0)));
-    assert!(
-        app.hits
-            .iter()
-            .any(|h| h.cmd == Cmd::Dialog(DialogOp::JumpProcess(me)))
-    );
-    assert!(
-        !app.hits
-            .iter()
-            .any(|h| h.cmd == Cmd::Dialog(DialogOp::Disconnect))
-    );
-    press_key(&mut app, k::Escape);
-    assert_eq!(copied(&mut app, CopyKind::Local), addr.to_string());
-    assert_eq!(copied(&mut app, CopyKind::Pid), me.pid.to_string());
-    assert_eq!(
-        copied(&mut app, CopyKind::Path),
-        app.snap.process(me).unwrap().identity.path
-    );
-    assert!(copied(&mut app, CopyKind::Rows).contains("LISTEN"));
-    app.execute(Cmd::Dialog(DialogOp::Disconnect));
-    assert!(app.dialog.is_none() && app.pending.is_none());
+    assert_listener_actions(&mut app, addr, me);
     app.execute(Cmd::Socket(SocketOp::State(StateFilter::Connected)));
     app.execute(Cmd::Socket(SocketOp::Connection(0)));
     assert_eq!(
@@ -279,33 +254,37 @@ fn socket_menu_shows_the_owner_and_protects_listening_sockets() {
     assert_eq!(app.net.state, StateFilter::All);
 }
 
+fn assert_listener_actions(app: &mut App, addr: std::net::SocketAddr, me: ProcessKey) {
+    app.execute(Cmd::Socket(SocketOp::SocketPath));
+    app.execute(Cmd::Socket(SocketOp::Proto(ProtoFilter::Tcp4)));
+    app.execute(Cmd::Socket(SocketOp::State(StateFilter::Listen)));
+    assert_eq!(app.net.rows.len(), 1);
+    paint(app, 1360, 850, 1.);
+    right_click(app, Cmd::Socket(SocketOp::Connection(0)));
+    assert!(
+        app.hits
+            .iter()
+            .any(|h| h.cmd == Cmd::Dialog(DialogOp::JumpProcess(me)))
+    );
+    assert!(
+        !app.hits
+            .iter()
+            .any(|h| h.cmd == Cmd::Dialog(DialogOp::Disconnect))
+    );
+    press_key(app, k::Escape);
+    assert_eq!(copied(app, CopyKind::Local), addr.to_string());
+    assert_eq!(copied(app, CopyKind::Pid), me.pid.to_string());
+    assert_eq!(
+        copied(app, CopyKind::Path),
+        app.snap.process(me).unwrap().identity.path
+    );
+    assert!(copied(app, CopyKind::Rows).contains("LISTEN"));
+    app.execute(Cmd::Dialog(DialogOp::Disconnect));
+    assert!(app.dialog.is_none() && app.pending.is_none());
+}
 #[test]
 fn device_pages_handle_missing_sensors_and_hot_unplug() {
-    let mut snap = frame(Page::Performance);
-    snap.system.disks.push(linux::Disk {
-        name: "nvme0n1".into(),
-        capacity: 1 << 40,
-        physical: true,
-        ..Default::default()
-    });
-    snap.system.net.push(linux::Nic {
-        name: "wlan0".into(),
-        up: true,
-        wireless: true,
-        addresses: vec!["192.0.2.1".into()],
-        ..Default::default()
-    });
-    snap.system.batteries.push(linux::Battery {
-        name: "BAT0".into(),
-        model: "test".into(),
-        status: "Discharging".into(),
-        percent: 57,
-        cycles: None,
-        watts: Some(12.),
-        health: Some(88.),
-        wh: None,
-        full_wh: None,
-    });
+    let snap = hotplug_devices();
     let mut app = App::new(Page::Performance, 500, true, 1.);
     app.accept(snap);
     for (q, target) in [
@@ -333,6 +312,34 @@ fn device_pages_handle_missing_sensors_and_hot_unplug() {
     assert_eq!(app.history.selected, Device::Cpu);
 }
 
+fn hotplug_devices() -> Snapshot {
+    let mut snap = frame(Page::Performance);
+    snap.system.disks.push(linux::Disk {
+        name: "nvme0n1".into(),
+        capacity: 1 << 40,
+        physical: true,
+        ..Default::default()
+    });
+    snap.system.net.push(linux::Nic {
+        name: "wlan0".into(),
+        up: true,
+        wireless: true,
+        addresses: vec!["192.0.2.1".into()],
+        ..Default::default()
+    });
+    snap.system.batteries.push(linux::Battery {
+        name: "BAT0".into(),
+        model: "test".into(),
+        status: "Discharging".into(),
+        percent: 57,
+        cycles: None,
+        watts: Some(12.),
+        health: Some(88.),
+        wh: None,
+        full_wh: None,
+    });
+    snap
+}
 #[test]
 fn invalid_background_jobs_report_errors_without_changing_the_selection() {
     let mut app = app_for(Page::Processes);
