@@ -3,6 +3,7 @@
 use super::{Connection, Process, ProcessKey, current_uid};
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
+mod directory;
 mod entry;
 use entry::{Entry, SocketCheck};
 type Handle = (ProcessKey, u32);

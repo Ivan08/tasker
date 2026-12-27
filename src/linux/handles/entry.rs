@@ -1,8 +1,7 @@
-use super::ProcessKey;
+use super::{ProcessKey, directory::Directory};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
-use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 pub(super) struct Entry {
@@ -13,18 +12,13 @@ pub(super) struct Entry {
     accessible: bool,
 }
 
-fn socket_inode(target: &Path) -> Option<u64> {
-    target
-        .to_str()?
-        .strip_prefix("socket:[")?
-        .strip_suffix(']')?
-        .parse()
-        .ok()
+fn socket_inode(target: &[u8]) -> Option<u64> {
+    let number = target.strip_prefix(b"socket:[")?.strip_suffix(b"]")?;
+    std::str::from_utf8(number).ok()?.parse().ok()
 }
 
 impl Entry {
     pub fn scan(key: ProcessKey, now: Instant, size: u64) -> Self {
-        let mut path = PathBuf::from(format!("/proc/{}/fd", key.pid));
         let mut item = Self {
             size,
             checked: now,
@@ -32,31 +26,22 @@ impl Entry {
             drm: Vec::new(),
             accessible: false,
         };
-        let Ok(dir) = fs::read_dir(&path) else {
+        let Some(mut dir) = Directory::open(key.pid) else {
             return item;
         };
         item.accessible = true;
-        for e in dir.flatten() {
-            let name = e.file_name();
-            path.push(&name);
-            let target = fs::read_link(&path);
-            path.pop();
-            let Ok(target) = target else { continue };
-            let descriptor = || name.to_str()?.parse::<u32>().ok();
-            if target
-                .as_os_str()
-                .as_encoded_bytes()
-                .starts_with(b"/dev/dri/")
-            {
+        dir.visit(|name, target| {
+            let descriptor = || name.to_str().ok()?.parse::<u32>().ok();
+            if target.starts_with(b"/dev/dri/") {
                 if let Some(fd) = descriptor() {
                     item.drm.push(fd);
                 }
-            } else if let Some(inode) = socket_inode(&target)
+            } else if let Some(inode) = socket_inode(target)
                 && let Some(fd) = descriptor()
             {
                 item.sockets.push((inode, fd));
             }
-        }
+        });
         item
     }
 
@@ -118,7 +103,7 @@ impl Entry {
             }
             if fs::read_link(format!("/proc/{}/fd/{fd}", key.pid))
                 .ok()
-                .and_then(|path| socket_inode(&path))
+                .and_then(|path| socket_inode(path.as_os_str().as_encoded_bytes()))
                 != Some(inode)
             {
                 continue;
@@ -146,14 +131,47 @@ mod tests {
     use super::*;
     #[test]
     fn only_accept_exact_socket_targets() {
-        assert_eq!(socket_inode(Path::new("socket:[1024]")), Some(1024));
+        assert_eq!(socket_inode(b"socket:[1024]"), Some(1024));
+        assert_eq!(
+            socket_inode(b"socket:[18446744073709551615]"),
+            Some(u64::MAX)
+        );
+        assert_eq!(socket_inode(b"socket:[\xff]"), None);
         for other in [
             "pipe:[24]",
             "/tmp/socket:[24]",
             "socket:[24] (deleted)",
             "socket:[]",
         ] {
-            assert!(socket_inode(Path::new(other)).is_none());
+            assert!(socket_inode(other.as_bytes()).is_none());
         }
+    }
+
+    #[test]
+    fn duplicated_and_closed_sockets_are_revalidated() {
+        use std::{net::UdpSocket, os::fd::AsRawFd};
+        let key = ProcessKey {
+            pid: std::process::id(),
+            start: 0,
+        };
+        let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let alias = udp.try_clone().unwrap();
+        let fd = udp.as_raw_fd();
+        let inode = fs::metadata(format!("/proc/self/fd/{fd}")).unwrap().ino();
+        let entry = Entry::initial(key, Instant::now());
+        assert!(entry.sockets.contains(&(inode, fd as u32)));
+        assert!(entry.sockets.contains(&(inode, alias.as_raw_fd() as u32)));
+        let wanted = HashSet::from([inode]);
+        let owners = || {
+            let mut rows = HashMap::new();
+            entry.owners(key, &wanted, &mut rows);
+            rows.remove(&inode).unwrap_or_default()
+        };
+        assert_eq!(owners(), [key]);
+        drop(udp);
+        assert_eq!(owners(), [key]);
+        drop(alias);
+        assert!(owners().is_empty());
+        assert!(Directory::open(u32::MAX).is_none());
     }
 }

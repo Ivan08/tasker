@@ -4,6 +4,42 @@ use tasker::linux::{Page, ProcessKey, Protocol, SamplePlan, Sampler, Snapshot, S
 use tasker::view::{SocketColumn, SocketTable, socket_cell};
 
 #[test]
+fn listener_owners_follow_inheritance_and_close() {
+    use std::os::fd::OwnedFd;
+    use std::process::{Command, Stdio};
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let mut sampler = Sampler::default();
+    let mut owners = || {
+        let frame = sampler.sample(Page::Connections, false).unwrap();
+        assert!(frame.warning.is_none());
+        frame
+            .connections
+            .iter()
+            .find(|c| c.id.local == addr && c.state == SocketState::LISTEN)
+            .map(|c| c.owners.iter().map(|key| key.pid).collect::<Vec<_>>())
+    };
+    let pid = std::process::id();
+    assert_eq!(owners(), Some(vec![pid]));
+    let child = super::TestChild(
+        Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "manage_only_the_fixture_process"])
+            .env("TASKER_TEST_CHILD", "1")
+            .stdin(Stdio::from(OwnedFd::from(listener.try_clone().unwrap())))
+            .spawn()
+            .unwrap(),
+    );
+    let mut both = vec![pid, child.0.id()];
+    both.sort_unstable();
+    assert_eq!(owners(), Some(both));
+    drop(listener);
+    assert_eq!(owners(), Some(vec![child.0.id()]));
+    drop(child);
+    assert_eq!(owners(), None);
+}
+
+#[test]
 fn own_live_tcp_and_udp() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
