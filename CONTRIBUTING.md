@@ -10,11 +10,11 @@
 
 Перед изменением прочитайте [отчёт и методику](docs/quality.md). Запустите `make check` и добавьте тест, который воспроизводит исправленную ошибку. Для изменений интерфейса проверьте узкое окно и обычный размер, X11 и Wayland. Для оптимизаций приложите сопоставимые замеры до и после. Сохраните возможность запускать приложение одним файлом.
 
-### Обязательная проверка Codefactor
+### Локальная проверка перед отправкой
 
-Для каждой правки создайте pull request в `main`. Проверка **Codefactor** должна пройти без ошибок и предупреждений, включая архитектурные замечания и ошибки разбора. Исправляйте причину без подавлений, исключений и повышения порогов.
+В новом клоне один раз выполните `make hooks`. Работайте в `main`, проверяйте изменения командой `make check` и отправляйте коммиты напрямую через `git push`. Локальный хук `pre-push` проверяет снимок, который получит `main`. Незакоммиченные правки на результат не влияют. Если у вас настроен собственный хук, подключите к нему `scripts/pre-push`, передав входные данные Git.
 
-`make check` включает `make codefactor`. Для первого запуска на Linux x86-64 нужны `curl`, `sha256sum` и `jq`. Скрипт загружает [Codefactor 0.1.5](https://github.com/codefactor-app/core/releases/tag/v0.1.5) в `target/codefactor` и сверяет SHA-256. Повторный запуск работает локально. Отчёт доступен в `target/reports/codefactor.json` и в артефактах GitHub Actions.
+Codefactor запускается только локально. Исправляйте все ошибки и предупреждения, включая архитектурные замечания и ошибки разбора, без подавлений, исключений и повышения порогов. `make check` включает `make codefactor`. Для первого запуска на Linux x86-64 нужны `curl`, `sha256sum` и `jq`. Скрипт загружает [Codefactor 0.1.5](https://github.com/codefactor-app/core/releases/tag/v0.1.5) в `target/codefactor` и сверяет SHA-256. Повторная проверка работает без сети. Отчёт сохраняется в `target/reports/codefactor.json`.
 
 ## Report an issue
 
@@ -24,11 +24,11 @@ Redact usernames, paths, IPs, command lines and personal details in screenshots.
 
 Review the [test methods](docs/quality.en.md), run `make check` and add a regression test for bug fixes. Check narrow and regular windows on X11 and Wayland for UI changes. Include comparable before and after measurements for optimizations. Keep the one-file runtime.
 
-### Required Codefactor check
+### Local check before pushing
 
-Open a pull request targeting `main` for every change. **Codefactor** must pass with no errors or warnings, including architectural findings and parse errors. Fix the cause without suppressions, exclusions or raising thresholds.
+Run `make hooks` once per clone. Work on `main`, run `make check` and send commits directly with `git push`. The local `pre-push` hook checks the exact tree that will reach `main`. Uncommitted edits do not affect the results. If you have a custom hook, call `scripts/pre-push` from it and pass Git's standard input through.
 
-`make check` includes `make codefactor`. The first run on Linux x86-64 uses `curl`, `sha256sum` and `jq`. The script downloads [Codefactor 0.1.5](https://github.com/codefactor-app/core/releases/tag/v0.1.5) to `target/codefactor` and verifies SHA-256. Subsequent scans run offline. Find the report at `target/reports/codefactor.json` and in the GitHub Actions artifacts.
+Codefactor runs only on your machine. Fix all errors and warnings, including architectural findings and parse errors, without suppressions, exclusions or raising thresholds. `make check` includes `make codefactor`. The first run on Linux x86-64 uses `curl`, `sha256sum` and `jq`. The script downloads [Codefactor 0.1.5](https://github.com/codefactor-app/core/releases/tag/v0.1.5) to `target/codefactor` and verifies SHA-256. Subsequent scans run offline. Find the report at `target/reports/codefactor.json`.
 
 ## Informar de un problema
 
@@ -38,8 +38,8 @@ Oculta usuarios, rutas, direcciones IP, líneas de comandos y datos personales e
 
 Consulta la [metodología de pruebas](docs/quality.es.md), ejecuta `make check` y añade una prueba de regresión cuando corrijas un error. Comprueba los cambios de interfaz en ventanas estrechas y normales con X11 y Wayland. Acompaña las optimizaciones de mediciones comparables antes y después. Conserva la ejecución desde un único archivo.
 
-### Comprobación obligatoria de Codefactor
+### Comprobación local antes del envío
 
-Abre una solicitud de cambios dirigida a `main` para cada modificación. **Codefactor** debe terminar sin errores ni advertencias, incluidos los problemas de arquitectura y los errores de análisis. Corrige las causas sin suprimir avisos, excluir archivos ni elevar los umbrales.
+Ejecuta `make hooks` una vez por clon. Trabaja en `main`, ejecuta `make check` y envía los cambios directamente con `git push`. El gancho local `pre-push` comprueba el contenido exacto que recibirá `main`. Los cambios sin confirmar no influyen en el resultado. Si ya usas un gancho personalizado, llama a `scripts/pre-push` desde él y pásale la entrada estándar de Git.
 
-`make check` incluye `make codefactor`. La primera ejecución en Linux x86-64 utiliza `curl`, `sha256sum` y `jq`. El script descarga [Codefactor 0.1.5](https://github.com/codefactor-app/core/releases/tag/v0.1.5) en `target/codefactor` y verifica la suma SHA-256. Las siguientes ejecuciones funcionan sin conexión. El informe está en `target/reports/codefactor.json` y en los artefactos de GitHub Actions.
+Codefactor se ejecuta solo en tu equipo. Corrige todos los errores y advertencias, incluidos los problemas de arquitectura y los errores de análisis, sin suprimir avisos, excluir archivos ni elevar los umbrales. `make check` incluye `make codefactor`. La primera ejecución en Linux x86-64 utiliza `curl`, `sha256sum` y `jq`. El script descarga [Codefactor 0.1.5](https://github.com/codefactor-app/core/releases/tag/v0.1.5) en `target/codefactor` y verifica la suma SHA-256. Las siguientes ejecuciones funcionan sin conexión. El informe está en `target/reports/codefactor.json`.

@@ -13,7 +13,7 @@ DELAY ?= 1.5
 DURATION ?= 30
 export CARGO_TARGET_DIR PREFIX DESTDIR
 
-.PHONY: all help build run snapshot test test-release fmt-check lint codefactor check verify \
+.PHONY: all help build run snapshot test test-release fmt-check lint codefactor hooks check verify \
         bench bench-gui coverage smoke stability test-install test-vm package install install-bin uninstall clean
 
 all: package
@@ -26,6 +26,7 @@ help:
 	'make run ARGS=...  run with optional CLI arguments' \
 	'make snapshot      print a sample without a display' \
 	'make codefactor    run the pinned Codefactor CLI on all Rust sources and tests' \
+	'make hooks         install a local Codefactor check before git push to main' \
 	'make check         run Codefactor, formatting, Clippy and tests' \
 	'make test-release  run tests with release optimizations' \
 	'make verify        check static ELF, architecture and CLI' \
@@ -66,6 +67,15 @@ test-release:
 
 codefactor:
 	@sh scripts/codefactor.sh
+
+hooks:
+	@set -eu; dir="$$(git rev-parse --git-common-dir)/hooks"; hook="$$dir/pre-push"; \
+	mkdir -p "$$dir"; \
+	if test -e "$$hook" || test -L "$$hook"; then \
+		cmp -s scripts/pre-push "$$hook" && test -x "$$hook" || \
+			{ echo "Existing $$hook preserved. Chain scripts/pre-push from it." >&2; exit 1; }; \
+	else install -m 755 scripts/pre-push "$$hook"; fi; \
+	echo "Local Codefactor hook installed in $$hook"
 
 check: fmt-check lint test codefactor
 

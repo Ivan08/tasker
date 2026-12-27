@@ -1,0 +1,24 @@
+#!/bin/sh
+# Inspect the tree Git is sending, even if the working directory is dirty.
+set -eu
+while read -r local_ref oid remote_ref remote_oid; do
+    test "$remote_ref" = refs/heads/main || continue
+    test "$local_ref" != '(delete)' || continue
+    echo "Local Codefactor check for $oid" >&2
+    root=$(pwd)
+    target=${CARGO_TARGET_DIR:-target}
+    case "$target" in /*) ;; *) target="$root/$target" ;; esac
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    git archive --format=tar --output="$tmp/source.tar" "$oid"
+    git ls-tree -rz --name-only "$oid" > "$tmp/files"
+    count=$(grep -cz '\.rs$' "$tmp/files")
+    mkdir "$tmp/tree"
+    tar -xf "$tmp/source.tar" -C "$tmp/tree"
+    (cd "$tmp/tree" && CARGO_TARGET_DIR="$target" sh "$root/scripts/codefactor.sh")
+    jq -e --argjson count "$count" '.summary.files == $count and $count > 0' \
+        "$target/reports/codefactor.json" >/dev/null ||
+        { echo "Codefactor must scan every committed Rust file" >&2; exit 1; }
+    # One push can only update refs/heads/main once.
+    break
+done

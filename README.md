@@ -4,7 +4,7 @@
 
 **Русский** · [English](README.en.md) · [Español](README.es.md)
 
-[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) [![Codefactor](https://github.com/Ivan08/tasker/actions/workflows/codefactor.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/codefactor.yml) &nbsp; [Скачать Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Все выпуски](https://github.com/Ivan08/tasker/releases) · [Тесты и замеры](docs/quality.md)
+[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Скачать Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Все выпуски](https://github.com/Ivan08/tasker/releases) · [Тесты и замеры](docs/quality.md)
 
 Tasker показывает, какой процесс нагружает компьютер, как меняется нагрузка на устройства и кто держит сетевой порт. Один исполняемый файл для **Linux x86‑64** занимает **4,11 МиБ**. Работает в Wayland и X11, а в терминале выдаёт текстовую сводку. Интерфейс приложения на русском языке.
 
@@ -131,7 +131,8 @@ make install
 | `make install` | Установка или обновление в `~/.local` вместе со значком и ярлыком |
 | `make install-bin` | Установка уже готового `dist/tasker` без сборки |
 | `make uninstall` | Удаление установленной программы, ярлыка и значка |
-| [`make codefactor`](CONTRIBUTING.md) | Проверка всех исходников Rust и тестов. Обязательна для слияния в `main` |
+| [`make codefactor`](CONTRIBUTING.md) | Локальная проверка всех исходников Rust и тестов |
+| [`make hooks`](CONTRIBUTING.md) | Установка локальной проверки Codefactor перед прямым `git push` в `main` |
 | `make bench-gui` | Измерение нагрузки на одно ядро отдельно для интерфейса и сбора данных, а также RSS. Повторный замер с заполненным графиком CPU и проверка окна процесса. Для Wayland добавьте `WESTON=1` |
 | `make clean` | Очистка сборки, локальных отчётов и файлов пакета. Установленная копия сохраняется |
 | `make help` | Все цели, включая тесты, покрытие и замеры |
