@@ -60,7 +60,9 @@ impl Strip {
             return false;
         }
         if w > 0 && h > 0 {
-            self.covered.push(rect(x - b.x, y - b.y, w, h));
+            let area = rect(x - b.x, y - b.y, w, h);
+            self.covered.push(area);
+            self.edges.protect(area, self.travel.end / UNIT);
         }
         true
     }
@@ -77,13 +79,12 @@ impl Strip {
             grid[x..=x + shift].fill(true);
         }
         let scan = Scan {
-            stride,
             width: self.r.w as usize,
             shift,
             grid: &grid,
             background: self.background,
         };
-        self.edges.clear();
+        self.edges.reset(stride);
         let (mut left, mut right) = (pitch, 0);
         let (mut top, mut bottom) = (self.r.h, 0);
         for (y, row) in raster.as_chunks::<4>().0.chunks_exact(pitch).enumerate() {
@@ -162,8 +163,7 @@ impl Strip {
         let shift = self.offset / UNIT;
         let moved = shift - previous / UNIT;
         let fraction = (self.offset % UNIT) as u64;
-        self.edges
-            .draw(out, shift, fraction, (&self.covered, stride));
+        self.edges.draw(out, shift, fraction);
         self.draw_clipped(out, stride, shift, fraction);
         if moved != 0 {
             self.restore(out, stride, shift, moved);

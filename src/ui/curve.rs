@@ -154,6 +154,44 @@ impl Curve {
 mod tests {
     use super::*;
 
+    fn full_composite(line: &Curve, pixels: &mut [u32], color: Color, gradient: Option<u8>) {
+        for (i, p) in pixels.iter_mut().enumerate() {
+            let (x, y) = (i % line.width, i / line.width);
+            if let Some(opacity) = gradient
+                && y >= line.fill[x]
+            {
+                let strength = (opacity - 3) as f32 * (line.height - y) as f32 / 80.;
+                *p = mix(*p, color, (3. + strength) / 255.) | 0xff00_0000;
+            }
+            let coverage = line.mask[i];
+            if coverage > 0 {
+                *p = mix(*p, color, coverage as f32 / 255.) | 0xff00_0000;
+            }
+        }
+    }
+
+    #[test]
+    fn sparse_strokes_and_gradient_bands_match_full_compositing() {
+        for w in [7, 16, 17, 91, 128, 293] {
+            let mut curve = Curve::new(w, 60);
+            let mut expected = vec![0xff171c24_u32; 60 * w];
+            expected[22 * w..23 * w].fill(0xff232c38);
+            let mut pixels: Vec<_> = expected.iter().map(|p| p.to_le_bytes()).collect();
+            for (color, opacity) in [(0xff2e86, Some(92)), (0x4ea2ff, None)] {
+                let end = w as f32;
+                let points = [(-3., 57.), (4., 1.), (4.4, 51.), (end, 23.)];
+                curve.stroke(&points, 2.45, opacity.is_some());
+                curve.stroke(&[(2., 32.), (end, 21.)], 1.65, false);
+                full_composite(&curve, &mut expected, color, opacity);
+                curve.composite(pixels.as_flattened_mut(), color, opacity.map(|a| (80, a)));
+                assert!(curve.mask.iter().all(|&a| a == 0) && curve.touched.is_empty());
+                for (i, (&px, &want)) in pixels.iter().zip(&expected).enumerate() {
+                    assert_eq!(u32::from_le_bytes(px), want, "width {w} pixel {i}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn fast_peaks_and_subpixel_samples_leave_no_holes() {
         let mut line = Curve::new(360, 140);

@@ -56,10 +56,10 @@ pub(super) struct Edges {
     fixed: Vec<Blend>,
     pub clipped: Vec<Edge>,
     pub gaps: Vec<Gap>,
+    stride: usize,
 }
 
 pub(super) struct Scan<'a> {
-    pub stride: usize,
     pub width: usize,
     pub shift: usize,
     pub grid: &'a [bool],
@@ -67,7 +67,8 @@ pub(super) struct Scan<'a> {
 }
 
 impl Edges {
-    pub fn clear(&mut self) {
+    pub fn reset(&mut self, stride: usize) {
+        self.stride = stride;
         self.fixed.clear();
         self.clipped.clear();
         self.gaps.clear();
@@ -102,7 +103,7 @@ impl Edges {
             });
         } else {
             self.fixed
-                .push(Blend::new(y * scan.stride + x, left, right));
+                .push(Blend::new(y * self.stride + x, left, right));
         }
     }
     fn gap(&mut self, start: usize, end: usize, y: usize, color: Pixel) {
@@ -114,20 +115,28 @@ impl Edges {
         });
     }
 
-    pub fn draw(&self, out: &mut [Pixel], shift: usize, fraction: u64, clip: (&[Rect], usize)) {
-        let (covered, stride) = clip;
-        if covered.is_empty() {
-            for edge in &self.fixed {
-                out[edge.index - shift] = edge.color(fraction);
+    // A tooltip can appear after the plot has been prepared. Reclassify
+    // just the transitions that can reach it during this interval, once.
+    pub fn protect(&mut self, area: Rect, shift: usize) {
+        let rows = area.y as usize * self.stride..area.bottom() as usize * self.stride;
+        let columns = area.x as usize..area.right() as usize + shift;
+        self.fixed.retain(|edge| {
+            if !rows.contains(&edge.index) || !columns.contains(&(edge.index % self.stride)) {
+                return true;
             }
-            return;
-        }
+            self.clipped.push(Edge {
+                x: (edge.index % self.stride) as u32,
+                y: (edge.index / self.stride) as u32,
+                left: edge.color(0),
+                right: edge.color(super::UNIT as u64),
+            });
+            false
+        });
+    }
+
+    pub fn draw(&self, out: &mut [Pixel], shift: usize, fraction: u64) {
         for edge in &self.fixed {
-            let at = edge.index - shift;
-            let point = ((at % stride) as i32, (at / stride) as i32);
-            if !covered.iter().any(|r| r.contains(point)) {
-                out[at] = edge.color(fraction);
-            }
+            out[edge.index - shift] = edge.color(fraction);
         }
     }
 }
@@ -140,14 +149,21 @@ pub(super) fn blend(left: Pixel, right: Pixel, fraction: u64) -> Pixel {
 // include the last pixel: it has no neighbour in this row.
 fn transitions(row: &[Pixel], mut hit: impl FnMut(usize)) {
     let end = row.len() - 1;
-    for x in (0..end).step_by(8) {
-        if x + 8 <= end && row[x..x + 8] == row[x + 1..x + 9] {
+    let (left, tail) = row[..end].as_chunks::<16>();
+    let (right, _) = row[1..].as_chunks::<16>();
+    for (i, (a, b)) in left.iter().zip(right).enumerate() {
+        if a == b {
             continue;
         }
-        for i in x..(x + 8).min(end) {
-            if row[i] != row[i + 1] {
-                hit(i);
+        for j in 0..16 {
+            if a[j] != b[j] {
+                hit(i * 16 + j);
             }
+        }
+    }
+    for i in end - tail.len()..end {
+        if row[i] != row[i + 1] {
+            hit(i);
         }
     }
 }
