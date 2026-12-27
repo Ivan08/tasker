@@ -119,3 +119,30 @@ fn reusing_a_plot_for_a_new_series_keeps_no_old_edges_or_clips() {
     chart.motion.finish_frame(&mut a, 397, chart.sample);
     assert!(chart.motion.previous.is_empty() && chart.motion.strips.is_empty());
 }
+
+#[test]
+fn narrow_peaks_limit_transfers_and_cover_every_changed_pixel() {
+    let mut chart = Chart::new();
+    for i in 0..=64 {
+        let value = if i == 34 { 99. } else { (i % 5) as f64 + 9. };
+        chart.push(1000, value, value * 0.3);
+    }
+    let mut front = chart.paint((976, 317), 1., 1000, 0);
+    let mut slots = [front.clone(), front.clone()];
+    for (slot, ms) in [(0, 17), (1, 50), (1, 67), (0, 451), (1, 1100)] {
+        let now = chart.sample + Duration::from_millis(ms);
+        let next = &mut slots[slot];
+        let damage = chart.motion.scroll(next, 976, now, slot);
+        assert_eq!(damage.len(), 2);
+        assert!(damage.iter().map(|r| r.w * r.h).sum::<i32>() < 976 * 317 * 3 / 4);
+        // Emulate a compositor that copies only the announced rectangles.
+        for r in damage {
+            for y in r.y..r.bottom() {
+                let i = (976 * y + r.x) as usize * 4;
+                let span = i..i + r.w as usize * 4;
+                front[span.clone()].copy_from_slice(&next[span]);
+            }
+        }
+        assert!(front == *next, "missed pixels at {ms} ms");
+    }
+}

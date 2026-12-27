@@ -2,6 +2,7 @@ use super::*;
 
 type Pixel = [u8; 4];
 
+mod damage;
 mod edges;
 use edges::{Edges, Scan};
 
@@ -10,7 +11,7 @@ pub(in crate::ui) struct Strip {
     pub(super) travel: Travel,
     pub(super) offset: usize,
     pub(super) synced: [usize; 2],
-    pub(super) damage: Rect,
+    pub(super) damage: [Option<Rect>; 2],
     edges: Edges,
     columns: Vec<usize>,
     rules: Vec<bool>,
@@ -36,7 +37,7 @@ impl Strip {
             travel,
             offset: 0,
             synced: [0; 2],
-            damage: r,
+            damage: [None; 2],
             edges: Edges::default(),
             columns,
             rules,
@@ -89,28 +90,14 @@ impl Strip {
             background: self.background,
         };
         self.edges.reset(stride);
-        let (mut left, mut right) = (pitch, 0);
-        let (mut top, mut bottom) = (self.r.h, 0);
+        let mut bands = damage::Bands::new(self.r, self.offset / UNIT, shift);
         for (y, row) in raster.as_chunks::<4>().0.chunks_exact(pitch).enumerate() {
             if let Some((start, end)) = self.edges.scan(row, y, &scan) {
-                left = left.min(start);
-                right = right.max(end);
-                top = top.min(y as i32);
-                bottom = y as i32 + 1;
+                bands.row(y as i32, start, end);
             }
         }
-        let left = left.saturating_sub(shift);
-        let right = right.saturating_sub(self.offset / UNIT).min(scan.width);
-        if left >= right {
-            return false;
-        }
-        self.damage = rect(
-            self.r.x + left as i32,
-            self.r.y + top,
-            (right - left) as i32,
-            bottom - top,
-        );
-        true
+        self.damage = bands.finish();
+        self.damage[0].is_some()
     }
 
     pub(super) fn paint(&mut self, raster: &[u8], buffer: &mut [u8], stride: usize) -> bool {

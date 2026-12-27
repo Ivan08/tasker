@@ -147,7 +147,7 @@ impl Motion {
             return vec![];
         };
         let remaining = frame.remaining(now);
-        let mut damage = Vec::with_capacity(self.strips.len());
+        let mut damage = Vec::with_capacity(self.strips.len() + 1);
         let fastest = self.strips.iter().map(|s| s.travel.fps).max().unwrap_or(0);
         let mut fps = 0;
         for strip in &mut self.strips {
@@ -156,7 +156,7 @@ impl Motion {
                 || remaining.is_zero()
                 || frame.tick(now, rate) != frame.tick(at, rate);
             if due && strip.advance(remaining) {
-                damage.push(strip.damage);
+                damage.extend(strip.damage.iter().flatten().copied());
             }
             strip.sync(buffer, width as usize * 4, slot);
             if strip.offset < strip.travel.end {
