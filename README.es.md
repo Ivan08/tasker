@@ -146,7 +146,3 @@ En X11 la ventana proporciona cinco tamaños de icono. En Wayland, Tasker utiliz
 La versión **0.2.2** superó 70 pruebas habituales y 2 adicionales en QEMU. La cobertura de líneas local alcanzó el **85,49%**. El [informe de calidad](docs/quality.es.md) detalla el método, el tamaño, la suma SHA‑256, las mediciones de CPU y RSS, la estabilidad y las limitaciones. [GitHub Actions](https://github.com/Ivan08/tasker/actions) proporciona informes HTML y LCOV de los cambios verificados.
 
 [Comunicar un error o sugerir un cambio](CONTRIBUTING.md) · [Informar de una vulnerabilidad](SECURITY.md)
-
-## Créditos y licencias
-
-La organización en tres secciones se inspira en [Argus](https://github.com/Ray-lea/Argus). Tasker está implementado en Rust para Linux. Todavía no se ha especificado una licencia para el código propio de Tasker. Las condiciones de los componentes de terceros figuran en [THIRD-PARTY.txt](THIRD-PARTY.txt) y en la [licencia de la fuente Adwaita Sans](assets/AdwaitaSans-LICENSE.txt). También se pueden consultar con `./tasker --licenses`.

@@ -146,7 +146,3 @@ On X11 the window provides five icon sizes. On Wayland, Tasker uses [xdg-topleve
 For **0.2.2**, 70 standard tests and 2 additional tests in QEMU passed. The local run reached **85.49% line coverage**. The [quality report](docs/quality.en.md) includes methods, size, SHA‑256, CPU and RSS readings, stability results and limitations. [GitHub Actions](https://github.com/Ivan08/tasker/actions) provides HTML and LCOV reports for tested changes.
 
 [Report a bug or suggest a change](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md)
-
-## Credits and licensing
-
-The three-section layout was inspired by [Argus](https://github.com/Ray-lea/Argus). Tasker is implemented in Rust for Linux. No license has been specified for Tasker's own code. See [THIRD-PARTY.txt](THIRD-PARTY.txt) and the [Adwaita Sans font license](assets/AdwaitaSans-LICENSE.txt) for third-party terms. These notices are also available through `./tasker --licenses`.
