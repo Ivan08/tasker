@@ -7,7 +7,8 @@ mod strip;
 pub(super) use strip::Strip;
 
 mod timeline;
-use timeline::{Timeline, Travel};
+use timeline::Timeline;
+pub(super) use timeline::Travel;
 
 const UNIT: usize = 256;
 

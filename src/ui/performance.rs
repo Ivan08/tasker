@@ -1,4 +1,4 @@
-use super::charts::{Plot, SECONDS, ceiling, spark, top};
+use super::charts::{Plot, SECONDS, ceiling, top};
 use super::*;
 use std::collections::VecDeque;
 
@@ -482,7 +482,7 @@ impl App {
                     ceiling(top(line))
                 };
                 c.round(graph, 4, mix(t.bg, info.color, 0.045));
-                spark(c, graph.inset(2, 2), line, self.snap.at, top, info.color);
+                Plot::new(graph.inset(2, 2), self.snap.at, top).spark(c, line, info.color);
             }
             self.scrollbar(c, Scroll::Devices);
             panel = rect(r.x + width + 13, r.y, r.w - width - 13, r.h);
