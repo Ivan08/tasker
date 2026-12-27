@@ -1,0 +1,6 @@
+page,elapsed_s,cpu_pct,rss_kib,fds
+processes,30.03,4.40,15268,878
+cpu,30.03,2.23,15636,12
+overview,30.03,4.13,15504,12
+connections,30.03,7.56,15064,617
+paused,30.03,0.00,14960,9

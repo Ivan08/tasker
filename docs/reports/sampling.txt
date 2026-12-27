@@ -1,0 +1,6 @@
+Processes (net=false, gpu=false, tasks/sockets/mapped=(596, 0, 0)): cold 186.41 ms, median 17.64 ms, max 25.20 ms, None
+Processes (net=false, gpu=true, tasks/sockets/mapped=(596, 0, 0)): cold 170.67 ms, median 21.81 ms, max 24.65 ms, None
+Processes (net=true, gpu=true, tasks/sockets/mapped=(596, 70, 60)): cold 365.51 ms, median 24.17 ms, max 30.85 ms, None
+Performance (net=false, gpu=false, tasks/sockets/mapped=(0, 0, 0)): cold 217.25 ms, median 4.60 ms, max 6.72 ms, None
+Performance (net=false, gpu=true, tasks/sockets/mapped=(596, 0, 0)): cold 335.22 ms, median 19.90 ms, max 27.11 ms, None
+Connections (net=true, gpu=false, tasks/sockets/mapped=(596, 103, 69)): cold 211.31 ms, median 21.27 ms, max 106.74 ms, None

@@ -1,0 +1,119 @@
+name: Linux CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tasker-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: "1.99.1"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  test:
+    name: Tests, installation and static ELF
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Rust and test tools
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
+            --component clippy,rustfmt --target x86_64-unknown-linux-musl
+          sudo apt-get -q update
+          sudo apt-get -qy install --no-install-recommends desktop-file-utils xvfb xauth xdotool weston x11-utils
+      - name: Formatting, Clippy and Rust tests
+        run: make check
+      - name: Build, check static linkage and exercise install/update/uninstall
+        run: |
+          make package test-install
+          cd dist
+          sha256sum --check SHA256SUMS
+          if grep -aqF "$HOME/" tasker; then
+            echo "Absolute home directory found in release binary" >&2
+            exit 1
+          fi
+          {
+            printf '### Linux x86-64\n\n'
+            stat -c '%s bytes' tasker
+            cat SHA256SUMS
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Exercise X11, X11 without MIT-SHM and Wayland
+        run: make smoke WESTON=1
+      - name: Repeat desktop interactions and record RSS, CPU time and file descriptors
+        run: make stability CYCLES=6 DELAY=0.6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stability
+          path: target/reports/stability.csv
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tasker-linux-x86_64
+          path: |
+            dist/tasker
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  coverage:
+    name: Line coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up LLVM and display test tools
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
+            --component llvm-tools-preview --target x86_64-unknown-linux-musl
+          sudo apt-get -q update
+          sudo apt-get -qy install --no-install-recommends xvfb xauth xdotool weston x11-utils
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o coverage.tar.gz \
+            https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.8.5/cargo-llvm-cov-x86_64-unknown-linux-musl.tar.gz
+          echo 'e9fc23dbbdc502ee9267544f8c6e8e162c6d7df8fb2e3f62d8289a4c0bd240ce  coverage.tar.gz' | sha256sum -c -
+          tar -xzf coverage.tar.gz cargo-llvm-cov
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Measure CLI, GUI, unit and integration test coverage
+        run: |
+          make coverage WESTON=1
+          awk '$1 == "TOTAL" {print "### Line coverage  " $10}' target/reports/coverage.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: llvm-coverage
+          path: |
+            target/reports/coverage.txt
+            target/reports/html
+            target/reports/lcov.info
+          if-no-files-found: error
+          retention-days: 14
+
+  audit:
+    name: RustSec dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit Cargo.lock against the current advisory database
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/audit.tgz" \
+            https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-musl-v0.23.0.tgz
+          echo "4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP" --strip-components=1
+          "$RUNNER_TEMP/cargo-audit" audit --file Cargo.lock

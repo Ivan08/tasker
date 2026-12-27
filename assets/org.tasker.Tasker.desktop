@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Tasker
+GenericName=Task Manager
+GenericName[ru]=Диспетчер задач
+GenericName[es]=Administrador de tareas
+Comment=Monitor processes, hardware and network connections
+Comment[ru]=Наблюдение за процессами, устройствами и сетевыми подключениями
+Comment[es]=Supervisa procesos, dispositivos y conexiones de red
+Exec=tasker --portable
+Icon=org.tasker.Tasker
+Terminal=false
+StartupWMClass=Tasker
+Categories=System;Monitor;
+Keywords=CPU;GPU;memory;network;processes;
+Keywords[ru]=процессы;загрузка;видеокарта;память;сеть;
+Keywords[es]=procesos;rendimiento;memoria;red;
+X-Tasker-Installed=true
