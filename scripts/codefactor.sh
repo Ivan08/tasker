@@ -28,8 +28,10 @@ status=0
     --fail-on-warn --fail-on-parse-errors --only-violations \
     --format json --out "$report" || status=$?
 test -s "$report" || { echo "Missing Codefactor report" >&2; exit 1; }
-jq -r '.summary, (.violations[] |
-  "\(.file):\(.line) \(.severity) \(.rule) \(.entity) \(.value // "") \(.architecture.fact // "")")' "$report"
+jq -r '.summary,
+  (.parse_errors[] | "\(.range.file):\(.range.start_line):\(.range.start_column) \(.message)"),
+  (.violations[] | "\(.file):\(.line) \(.severity) \(.rule) \(.entity) " +
+    (.architecture.fact // "\(.value) (limit \(.limit))"))' "$report"
 if [ "$status" -ne 0 ]; then exit "$status"; fi
 
 # The CLI treats architectural findings as advisory even with --fail-on-warn.

@@ -8,6 +8,6 @@ architecture:
 resolution:
   rust:
     target: x86_64-unknown-linux-musl
-    cfg: [test]
+    cfg: [test, 'target_endian="little"']
 cache:
   path: target/codefactor/cache

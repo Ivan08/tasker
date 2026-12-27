@@ -24,6 +24,22 @@ jobs:
           persist-credentials: false
       - name: Check all Rust sources, including tests
         run: make codefactor
+      - name: Check scan coverage and publish counts
+        if: always()
+        run: |
+          report=target/reports/codefactor.json
+          tracked=$(git ls-files -- '*.rs' | wc -l)
+          jq -er --argjson tracked "$tracked" '
+            .summary | [
+              "### Codefactor",
+              "",
+              "| Rust files | Errors | Warnings | Architecture warnings | Parse errors | Suppressed |",
+              "| --- | --- | --- | --- | --- | --- |",
+              "| \(.files)/\($tracked) | \(.errors) | \(.warnings) | \(.architecture_warnings) | \(.parse_errors) | \(.baseline_suppressed) |"
+            ] | .[]' "$report" >> "$GITHUB_STEP_SUMMARY"
+          # A fresh checkout contains only the Rust files in the index.
+          jq -e --argjson tracked "$tracked" '.summary.files == $tracked and $tracked > 0' "$report" ||
+            { echo "::error::Codefactor must scan every tracked Rust file"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
