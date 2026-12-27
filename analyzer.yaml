@@ -1,0 +1,13 @@
+config_version: 1
+languages:
+  enabled: [rust]
+architecture:
+  enabled: true
+  profile: strict
+  exclude: []
+resolution:
+  rust:
+    target: x86_64-unknown-linux-musl
+    cfg: [test]
+cache:
+  path: target/codefactor/cache

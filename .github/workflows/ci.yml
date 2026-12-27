@@ -34,7 +34,7 @@ jobs:
           sudo apt-get -q update
           sudo apt-get -qy install --no-install-recommends desktop-file-utils xvfb xauth xdotool weston x11-utils
       - name: Formatting, Clippy and Rust tests
-        run: make check
+        run: make fmt-check lint test
       - name: Build, check static linkage and exercise install/update/uninstall
         run: |
           make package test-install

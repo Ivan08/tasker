@@ -13,7 +13,7 @@ DELAY ?= 1.5
 DURATION ?= 30
 export CARGO_TARGET_DIR PREFIX DESTDIR
 
-.PHONY: all help build run snapshot test test-release fmt-check lint check verify \
+.PHONY: all help build run snapshot test test-release fmt-check lint codefactor check verify \
         bench bench-gui coverage smoke stability test-install test-vm package install install-bin uninstall clean
 
 all: package
@@ -25,7 +25,8 @@ help:
 	'make build         incremental release build using Cargo.lock' \
 	'make run ARGS=...  run with optional CLI arguments' \
 	'make snapshot      print a sample without a display' \
-	'make check         check formatting, Clippy and tests' \
+	'make codefactor    run the pinned Codefactor CLI on all Rust sources and tests' \
+	'make check         run Codefactor, formatting, Clippy and tests' \
 	'make test-release  run tests with release optimizations' \
 	'make verify        check static ELF, architecture and CLI' \
 	'make bench         measure data collection without rendering' \
@@ -63,7 +64,10 @@ test:
 test-release:
 	sh scripts/release.sh $(CARGO) test --release $(FLAGS)
 
-check: fmt-check lint test
+codefactor:
+	@sh scripts/codefactor.sh
+
+check: fmt-check lint test codefactor
 
 verify: build
 	@sh scripts/verify.sh "$(BIN)"

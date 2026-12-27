@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [English](README.en.md) · **Español**
 
-[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Descargar Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Versiones](https://github.com/Ivan08/tasker/releases) · [Pruebas y mediciones](docs/quality.es.md)
+[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) [![Codefactor](https://github.com/Ivan08/tasker/actions/workflows/codefactor.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/codefactor.yml) &nbsp; [Descargar Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Versiones](https://github.com/Ivan08/tasker/releases) · [Pruebas y mediciones](docs/quality.es.md)
 
 Identifica qué proceso consume recursos, observa cómo cambia la carga de cada dispositivo y descubre qué programa ocupa un puerto. Tasker se distribuye en **un único ejecutable de 4,11 MiB para Linux x86‑64**. Funciona con Wayland y X11 y ofrece un resumen en la terminal. La interfaz de la aplicación está en ruso.
 
@@ -129,6 +129,7 @@ make install
 | `make install` | Instala o actualiza en `~/.local` con lanzador e icono |
 | `make install-bin` | Instala un `dist/tasker` ya compilado |
 | `make uninstall` | Elimina el programa instalado, el lanzador y el icono |
+| [`make codefactor`](CONTRIBUTING.md) | Analiza todo el código Rust y las pruebas. Obligatorio para integrar cambios en `main` |
 | `make clean` | Elimina los resultados de compilación, los informes locales y los archivos del paquete. Conserva la copia instalada |
 | `make help` | Muestra todos los objetivos, incluidas las pruebas, la cobertura y las mediciones |
 
