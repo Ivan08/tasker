@@ -145,7 +145,22 @@ impl Strip {
         }
     }
 
-    pub(super) fn update(&self, buffer: &mut [u8], stride: usize, previous: usize) {
+    pub(super) fn advance(&mut self, remaining: Duration) -> bool {
+        let next = self.travel.offset(remaining).max(self.offset);
+        let moved = next != self.offset;
+        self.offset = next;
+        moved
+    }
+
+    // Wayland may alternate two buffers or reuse the same one.
+    pub(super) fn sync(&mut self, buffer: &mut [u8], stride: usize, slot: usize) {
+        if self.offset != self.synced[slot] {
+            self.update(buffer, stride, self.synced[slot]);
+            self.synced[slot] = self.offset;
+        }
+    }
+
+    fn update(&self, buffer: &mut [u8], stride: usize, previous: usize) {
         let stride = stride / 4;
         let out =
             &mut buffer.as_chunks_mut::<4>().0[self.r.y as usize * stride + self.r.x as usize..];
