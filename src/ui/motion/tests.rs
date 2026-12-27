@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 
 mod clock;
 mod occlusion;
+mod pixels;
 
 struct Chart {
     motion: Motion,

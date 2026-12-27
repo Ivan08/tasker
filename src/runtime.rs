@@ -135,6 +135,21 @@ impl Runtime {
             && (self.app.dirty || self.motion_deadline().is_some_and(|t| t <= Instant::now()))
     }
 
+    /// Collect early buffer notifications on the next animation tick. Only
+    /// batch when that tick is within one 60 Hz frame. Sampling, work replies
+    /// and UI deadlines still interrupt the wait. Longer waits poll input.
+    pub fn wait_for_frame(&self) -> io::Result<bool> {
+        let Some(next) = self.motion_deadline() else {
+            return Ok(false);
+        };
+        let now = Instant::now();
+        if next <= now || next - now > Duration::from_millis(17) {
+            return Ok(false);
+        }
+        self.wait(-1, Some(next), false, None)?;
+        Ok(true)
+    }
+
     pub fn paint(&mut self, buf: &mut [u8]) {
         self.app.paint(buf, self.width, self.height, self.scale);
     }

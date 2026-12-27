@@ -55,10 +55,7 @@ impl State {
         };
         let mut damage = vec![];
         if self.rt.app.dirty || !self.buffers.iter().any(|b| b.current) {
-            for b in &mut self.buffers {
-                b.current = false
-            }
-            self.rt.paint(self.buffers[index].map.bytes());
+            self.full_frame(index);
         } else {
             self.seed(index);
             damage = self
@@ -81,15 +78,24 @@ impl State {
         Ok(())
     }
 
-    fn attach(&mut self, index: usize) {
-        let target = &mut self.buffers[index];
-        target.current = true;
-        target.held = true;
+    fn full_frame(&mut self, index: usize) {
+        for b in &mut self.buffers {
+            b.current = false;
+        }
+        self.rt.paint(self.buffers[index].map.bytes());
+        // The viewport and scale persist across commits. A resize always
+        // causes a full paint, so scrolling never has to resubmit them.
         if let Some(viewport) = &self.shell.viewport {
             viewport.set_destination(self.width, self.height);
         } else {
             self.shell.surface.set_buffer_scale(self.scale as i32);
         }
+    }
+
+    fn attach(&mut self, index: usize) {
+        let target = &mut self.buffers[index];
+        target.current = true;
+        target.held = true;
         self.shell.surface.attach(Some(&target.object), 0, 0);
     }
 

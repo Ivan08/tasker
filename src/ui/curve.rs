@@ -10,6 +10,7 @@ pub(super) struct Curve {
     mask: Vec<u8>,
     // First pixel inside the area below the curve in each column.
     fill: Vec<usize>,
+    touched: Vec<u32>,
 }
 
 impl Curve {
@@ -19,6 +20,7 @@ impl Curve {
             height,
             mask: vec![0; width * height],
             fill: vec![height; width],
+            touched: Vec::with_capacity(width * 3),
         }
     }
 
@@ -52,7 +54,11 @@ impl Curve {
                 let d2 = u * u + v * v;
                 if d2 < reach * reach {
                     let a = (256. * (reach - d2.sqrt())) as u8;
-                    let pixel = &mut self.mask[row * self.width + col];
+                    let i = row * self.width + col;
+                    let pixel = &mut self.mask[i];
+                    if *pixel == 0 && a > 0 {
+                        self.touched.push(i as u32);
+                    }
                     *pixel = (*pixel).max(a);
                 }
             }
@@ -96,31 +102,49 @@ impl Curve {
 
     pub fn composite(&mut self, raster: &mut [u8], color: Color, gradient: Option<(i32, u8)>) {
         let stroke = (color | 0xff00_0000).to_le_bytes();
-        let rows = raster.as_chunks_mut::<4>().0.chunks_exact_mut(self.width);
-        for (y, (row, alpha)) in rows.zip(self.mask.chunks_exact_mut(self.width)).enumerate() {
-            if let Some((total, opacity)) = gradient {
-                // Rows start as a solid background or a horizontal grid rule.
-                let amount =
-                    (3. + (opacity - 3) as f32 * (self.height - y) as f32 / total as f32) / 255.;
-                let shade =
-                    (mix(u32::from_le_bytes(row[0]), color, amount) | 0xff00_0000).to_le_bytes();
-                for (p, &top) in row.iter_mut().zip(&self.fill) {
+        let pixels = raster.as_chunks_mut::<4>().0;
+        if let Some((total, opacity)) = gradient {
+            self.shade(pixels, color, total, opacity);
+        }
+        // A stroke occupies only a few rows per column. Clear the same
+        // coverage entries we composite and reuse the mask for series two.
+        for i in self.touched.drain(..) {
+            let at = i as usize;
+            let p = &mut pixels[at];
+            let a = std::mem::take(&mut self.mask[at]);
+            *p = if a == 255 {
+                stroke
+            } else {
+                (mix(u32::from_le_bytes(*p), color, a as f32 / 255.) | 0xff00_0000).to_le_bytes()
+            };
+        }
+    }
+
+    fn shade(&self, pixels: &mut [[u8; 4]], color: Color, total: i32, opacity: u8) {
+        let rows = pixels.chunks_exact_mut(self.width);
+        let mut shades = Vec::with_capacity(self.height);
+        for (y, row) in rows.enumerate() {
+            let amount =
+                (3. + (opacity - 3) as f32 * (self.height - y) as f32 / total as f32) / 255.;
+            shades
+                .push((mix(u32::from_le_bytes(row[0]), color, amount) | 0xff00_0000).to_le_bytes());
+        }
+        // Draw in narrow bands to keep writes to nearby rows in cache.
+        for (i, tops) in self.fill.chunks(16).enumerate() {
+            let x = i * 16;
+            let first = *tops.iter().min().unwrap();
+            let solid = *tops.iter().max().unwrap();
+            for (y, &shade) in shades.iter().enumerate().take(solid).skip(first) {
+                let left = y * self.width + x;
+                for (pixel, &top) in pixels[left..left + tops.len()].iter_mut().zip(tops) {
                     if y >= top {
-                        *p = shade;
+                        *pixel = shade;
                     }
                 }
             }
-            for (p, a) in row.iter_mut().zip(alpha) {
-                if *a == 0 {
-                    continue;
-                }
-                *p = if *a == 255 {
-                    stroke
-                } else {
-                    (mix(u32::from_le_bytes(*p), color, *a as f32 / 255.) | 0xff00_0000)
-                        .to_le_bytes()
-                };
-                *a = 0;
+            for (y, &shade) in shades.iter().enumerate().skip(solid) {
+                let left = y * self.width + x;
+                pixels[left..left + tops.len()].fill(shade);
             }
         }
     }

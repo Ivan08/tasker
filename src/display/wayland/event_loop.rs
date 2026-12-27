@@ -22,8 +22,7 @@ pub(in crate::display) fn run(rt: Runtime, conn: Connection, portable: bool) -> 
             continue;
         };
 
-        let ready = state.wait(&conn, write)?;
-        if ready & libc::POLLIN != 0 {
+        if state.wait(&conn, write)? {
             match guard.read() {
                 Err(WaylandError::Io(e)) if e.kind() == io::ErrorKind::WouldBlock => {}
                 Err(e) => return Err(e.into()),
@@ -43,8 +42,19 @@ impl State {
         self.present(qh)
     }
 
-    fn wait(&self, conn: &Connection, write: bool) -> Result<i16> {
+    fn wait(&self, conn: &Connection, write: bool) -> Result<bool> {
         let paste = self.clipboard.incoming.as_ref();
+        if !write
+            && self.configured
+            && self.repeat.is_none()
+            && paste.is_none()
+            && self.buffers.iter().any(|b| b.held)
+            && self.rt.wait_for_frame()?
+        {
+            // Single reader. Drain releases and input before trying to
+            // acquire the next slot. A late release just yields WouldBlock.
+            return Ok(true);
+        }
         let animation = if self.configured
             && (self.buffers.len() < 2 || self.buffers.iter().any(|b| !b.held))
         {
@@ -66,7 +76,7 @@ impl State {
             paste.map(|(fd, _, _)| fd.as_raw_fd()),
         )?;
 
-        Ok(ready)
+        Ok(ready & libc::POLLIN != 0)
     }
 }
 

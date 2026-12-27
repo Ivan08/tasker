@@ -2,14 +2,8 @@ use super::*;
 
 type Pixel = [u8; 4];
 
-// Source pixels whose right neighbour differs. Within a uniform stretch
-// of background, grid or gradient, horizontal movement changes nothing.
-struct Edge {
-    x: u32,
-    y: u32,
-    left: Pixel,
-    right: Pixel,
-}
+mod edges;
+use edges::{Edges, Scan};
 
 pub(in crate::ui) struct Strip {
     pub(super) r: Rect,
@@ -17,7 +11,7 @@ pub(in crate::ui) struct Strip {
     pub(super) offset: usize,
     pub(super) synced: [usize; 2],
     pub(super) damage: Rect,
-    edges: Vec<Edge>,
+    edges: Edges,
     columns: Vec<usize>,
     rules: Vec<bool>,
     grid: Pixel,
@@ -43,7 +37,7 @@ impl Strip {
             offset: 0,
             synced: [0; 2],
             damage: r,
-            edges: Vec::new(),
+            edges: Edges::default(),
             columns,
             rules,
             grid: (grid | 0xff00_0000).to_le_bytes(),
@@ -75,40 +69,41 @@ impl Strip {
         self.r.w as usize + self.travel.extra()
     }
 
-    fn prepare(&mut self, raster: &[u8]) -> bool {
+    fn prepare(&mut self, raster: &[u8], stride: usize) -> bool {
         let pitch = self.width();
-        let pixels = raster.as_chunks::<4>().0;
+        let shift = self.travel.end / UNIT;
+        let mut grid = vec![false; pitch];
+        for &x in &self.columns {
+            grid[x..=x + shift].fill(true);
+        }
+        let scan = Scan {
+            stride,
+            width: self.r.w as usize,
+            shift,
+            grid: &grid,
+            background: self.background,
+        };
         self.edges.clear();
         let (mut left, mut right) = (pitch, 0);
-        for (y, row) in pixels.chunks_exact(pitch).enumerate() {
-            for (x, pair) in row.windows(2).enumerate() {
-                if pair[0] != pair[1] {
-                    self.edges.push(Edge {
-                        x: x as u32,
-                        y: y as u32,
-                        left: pair[0],
-                        right: pair[1],
-                    });
-                    left = left.min(x);
-                    right = right.max(x + 1);
-                }
+        let (mut top, mut bottom) = (self.r.h, 0);
+        for (y, row) in raster.as_chunks::<4>().0.chunks_exact(pitch).enumerate() {
+            if let Some((start, end)) = self.edges.scan(row, y, &scan) {
+                left = left.min(start);
+                right = right.max(end);
+                top = top.min(y as i32);
+                bottom = y as i32 + 1;
             }
         }
-        let Some(first) = self.edges.first() else {
-            return false;
-        };
-        let left = left.saturating_sub(self.travel.end / UNIT);
-        let right = right
-            .saturating_sub(self.offset / UNIT)
-            .min(self.r.w as usize);
+        let left = left.saturating_sub(shift);
+        let right = right.saturating_sub(self.offset / UNIT).min(scan.width);
         if left >= right {
             return false;
         }
         self.damage = rect(
             self.r.x + left as i32,
-            self.r.y + first.y as i32,
+            self.r.y + top,
             (right - left) as i32,
-            (self.edges.last().unwrap().y + 1 - first.y) as i32,
+            bottom - top,
         );
         true
     }
@@ -128,7 +123,7 @@ impl Strip {
                 }
             }
         }
-        if self.travel.span.is_zero() || !self.prepare(raster) {
+        if self.travel.span.is_zero() || !self.prepare(raster, stride / 4) {
             return false;
         }
         if !self.offset.is_multiple_of(UNIT) {
@@ -164,47 +159,48 @@ impl Strip {
         let stride = stride / 4;
         let out =
             &mut buffer.as_chunks_mut::<4>().0[self.r.y as usize * stride + self.r.x as usize..];
-        let width = self.r.w as usize;
         let shift = self.offset / UNIT;
-        let old = previous / UNIT;
-        let frac = (self.offset % UNIT) as u16;
-        for edge in &self.edges {
-            let (x, y) = (edge.x as usize, edge.y as usize);
-            let col = x.wrapping_sub(shift);
-            let visible = |col| {
-                !self
-                    .covered
-                    .iter()
-                    .any(|r| r.contains((col as i32, y as i32)))
-            };
-            if col < width && visible(col) {
-                let a = self.over_grid(col, edge.left);
-                let b = self.over_grid(col, edge.right);
-                out[y * stride + col] = blend(a, b, frac);
+        let moved = shift - previous / UNIT;
+        let fraction = (self.offset % UNIT) as u64;
+        self.edges
+            .draw(out, shift, fraction, (&self.covered, stride));
+        self.draw_clipped(out, stride, shift, fraction);
+        if moved != 0 {
+            self.restore(out, stride, shift, moved);
+        }
+    }
+
+    fn visible(&self, x: usize, y: usize) -> bool {
+        !self
+            .covered
+            .iter()
+            .any(|r| r.contains((x as i32, y as i32)))
+    }
+
+    fn draw_clipped(&self, out: &mut [Pixel], stride: usize, shift: usize, fraction: u64) {
+        for edge in &self.edges.clipped {
+            let y = edge.y as usize;
+            let col = (edge.x as usize).wrapping_sub(shift);
+            if col < self.r.w as usize && self.visible(col, y) {
+                let left = self.over_grid(col, edge.left);
+                let right = self.over_grid(col, edge.right);
+                out[y * stride + col] = edges::blend(left, right, fraction);
             }
-            // As an edge crosses a whole pixel, restore the region it left.
-            // Edges are sorted left to right, so the next transition wins
-            // when a slow compositor skips several frames.
-            if old != shift {
-                let start = (x + 1).saturating_sub(shift);
-                let end = (x + 1).saturating_sub(old).min(width);
-                for i in start..end {
-                    if visible(i) {
-                        out[y * stride + i] = self.over_grid(i, edge.right);
-                    }
+        }
+    }
+
+    fn restore(&self, out: &mut [Pixel], stride: usize, shift: usize, moved: usize) {
+        for gap in &self.edges.gaps {
+            let (x, y) = (gap.x as usize, gap.y as usize);
+            let start = x.saturating_sub(shift);
+            let end = (x + moved.min(gap.len as usize))
+                .saturating_sub(shift)
+                .min(self.r.w as usize);
+            for i in start..end {
+                if self.visible(i, y) {
+                    out[y * stride + i] = self.over_grid(i, gap.color);
                 }
             }
         }
     }
-}
-
-fn blend(a: Pixel, b: Pixel, fraction: u16) -> Pixel {
-    // Interpolate the red and blue lanes in parallel. Raster pixels are
-    // opaque XRGB and each widened channel fits in 16 bits including rounding.
-    let a = u32::from_le_bytes(a);
-    let b = u32::from_le_bytes(b);
-    let f = u32::from(fraction);
-    let rb = ((a & 0x00ff00ff) * (256 - f) + (b & 0x00ff00ff) * f + 0x00800080) >> 8;
-    let g = ((a & 0x0000ff00) * (256 - f) + (b & 0x0000ff00) * f + 0x00008000) >> 8;
-    (0xff000000 | (rb & 0x00ff00ff) | (g & 0x0000ff00)).to_le_bytes()
 }

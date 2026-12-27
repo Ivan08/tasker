@@ -88,11 +88,17 @@ impl Session<'_> {
     fn run(&mut self, rt: &mut Runtime) -> Result<()> {
         while self.events(rt)? {
             rt.tick()?;
-            if self.busy.is_none() && rt.should_draw() {
+            let draw = self.busy.is_none() && rt.should_draw();
+            if draw {
                 self.paint(rt)?;
             }
             let conn = self.target.conn;
             conn.flush()?;
+            // Process the SHM fence in events() before reusing this buffer.
+            // If it arrives late, the next pass waits on the display fd.
+            if draw && self.busy.is_some() && rt.wait_for_frame()? {
+                continue;
+            }
             self.pending = conn.poll_for_event()?;
             if self.pending.is_none() {
                 let animation = if self.busy.is_none() {
