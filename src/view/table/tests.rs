@@ -152,3 +152,30 @@ fn users_sum_resources_and_allow_singletons_to_expand() {
     assert_eq!(table.rows[0].usage.rss, 20);
     assert_eq!(table.rows[1].name(&tasks), "fox");
 }
+
+#[test]
+fn process_conditions_combine_and_keep_literal_search() {
+    let mut p = task(42, 1, "two words", 1 << 30);
+    Arc::make_mut(&mut p.identity).user = "root".into();
+    p.state.0 = b'Z';
+    p.usage.cpu = 50.1;
+    for q in [
+        "cpu:>50 ram:>=1G user:ROOT state:zombie",
+        "pid:22 | state:z",
+        "two words",
+        "ram:=1024MiB",
+        "cpu:<=50.1%",
+    ] {
+        assert!(task_matches(&p, &terms(q)), "{q}");
+    }
+    for q in [
+        "cpu:>nan",
+        "ram:>1G",
+        "ram:>1X",
+        "user:roo",
+        "state:sleeping",
+        "pid:42 cpu:<10",
+    ] {
+        assert!(!task_matches(&p, &terms(q)), "{q}");
+    }
+}

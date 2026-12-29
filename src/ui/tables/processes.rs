@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(in crate::ui) fn processes(&mut self, c: &mut Canvas, r: Rect) {
@@ -44,20 +45,20 @@ impl App {
             self.button(
                 c,
                 rect(x - 214, bar.mid() - 14, 104, 28),
-                Control::new("Раскрыть", Cmd::Task(TaskOp::AllBranches(true))),
+                Control::new(tr("Раскрыть"), Cmd::Task(TaskOp::AllBranches(true))),
             );
             self.button(
                 c,
                 rect(x - 104, bar.mid() - 14, 104, 28),
-                Control::new("Свернуть", Cmd::Task(TaskOp::AllBranches(false))),
+                Control::new(tr("Свернуть"), Cmd::Task(TaskOp::AllBranches(false))),
             );
         } else if groups != View::Map {
             c.right(
                 rect(x - 325, bar.y, 315, bar.h),
                 if bar.w < 520 {
-                    "Двойной щелчок · графики"
+                    tr("Двойной щелчок · графики")
                 } else {
-                    "Двойной щелчок открывает графики процесса"
+                    tr("Двойной щелчок открывает графики процесса")
                 },
                 12,
                 t.muted,
@@ -67,12 +68,12 @@ impl App {
     fn process_title(&self, c: &mut Canvas, bar: Rect) {
         let groups = self.tasks.view;
         let title = match groups {
-            View::Apps => "Приложения",
-            View::Users => "Пользователи",
-            View::Tree if bar.w < 480 => "Дерево",
-            View::Tree => "Дерево процессов",
-            View::List => "Процессы",
-            View::Map => "Распределение",
+            View::Apps => tr("Приложения"),
+            View::Users => tr("Пользователи"),
+            View::Tree if bar.w < 480 => tr("Дерево"),
+            View::Tree => tr("Дерево процессов"),
+            View::List => tr("Процессы"),
+            View::Map => tr("Распределение"),
         };
         let count = if matches!(groups, View::Apps | View::Map | View::Users) {
             self.tasks.rows.iter().filter(|r| r.depth == 0).count()
@@ -88,7 +89,7 @@ impl App {
             rect(x, bar.mid() - 15, 30, 30),
             Icon::More,
             Control::new(
-                "Действия с процессом",
+                tr("Действия с процессом"),
                 Cmd::Window(WindowOp::Menu(MenuKind::Task)),
             ),
         );
@@ -96,7 +97,7 @@ impl App {
         self.danger(
             c,
             rect(x, bar.mid() - 14, 103, 28),
-            "Завершить",
+            tr("Завершить"),
             Cmd::Process(ProcessOp::Action(Request::Terminate)),
         );
         if let Some(key) = self.single_key() {
@@ -104,7 +105,7 @@ impl App {
         } else {
             c.right(
                 rect(x - 175, bar.y, 160, bar.h),
-                &format!("Выбрано  {}", self.tasks.selected.len()),
+                &tasker::local_format!("Выбрано  {}", "Selected  {}", self.tasks.selected.len()),
                 12,
                 c.t.accent,
             );
@@ -116,7 +117,10 @@ impl App {
             c,
             rect(x, bar.mid() - 15, 30, 30),
             Icon::Info,
-            Control::new("Графики и сведения · Enter", Cmd::Dialog(DialogOp::Inspect)),
+            Control::new(
+                tr("Графики и сведения · Enter"),
+                Cmd::Dialog(DialogOp::Inspect),
+            ),
         );
         x -= 34;
         self.tool(
@@ -124,7 +128,7 @@ impl App {
             rect(x, bar.mid() - 15, 30, 30),
             Icon::Network,
             Control::new(
-                "Подключения процесса",
+                tr("Подключения процесса"),
                 Cmd::Socket(SocketOp::JumpSockets(key)),
             ),
         );

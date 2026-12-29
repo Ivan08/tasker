@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 type Detail = (String, String, Option<Cmd>);
 
 struct Selection {
@@ -64,31 +65,31 @@ impl App {
         lines.push(("PID".into(), p.key.pid.to_string(), None));
         if let Some(parent) = self.snap.by_pid(p.parent) {
             lines.push((
-                "Родитель".into(),
+                tr("Родитель").into(),
                 format!("{} · {}", parent.identity.name, p.parent),
                 Some(Cmd::Dialog(DialogOp::JumpProcess(parent.key))),
             ));
         }
         lines.extend([
-            ("Владелец".into(), p.identity.user.to_string(), None),
-            ("Состояние".into(), p.state.label().to_owned(), None),
-            ("Потоки".into(), p.threads.to_string(), None),
+            (tr("Владелец").into(), p.identity.user.to_string(), None),
+            (tr("Состояние").into(), p.state.label().to_owned(), None),
+            (tr("Потоки").into(), p.threads.to_string(), None),
             (
-                "Приоритет nice".into(),
+                tr("Приоритет nice").into(),
                 p.nice.to_string(),
                 Some(Cmd::Window(WindowOp::Menu(MenuKind::Priority))),
             ),
             (
-                "Время работы".into(),
+                tr("Время работы").into(),
                 uptime(s.uptime.saturating_sub(p.key.start / s.host.tick_hz.max(1))),
                 None,
             ),
             (
-                "Время CPU".into(),
+                tr("Время CPU").into(),
                 uptime(p.ticks / s.host.tick_hz.max(1)),
                 None,
             ),
-            ("Виртуальная".into(), bytes(p.virtual_size), None),
+            (tr("Виртуальная").into(), bytes(p.virtual_size), None),
         ]);
 
         lines
@@ -118,7 +119,7 @@ impl App {
         c.icon(Icon::Grid, rect(head.x, head.mid() - 11, 22, 22), t.accent);
         c.strong(
             rect(head.x + 32, head.y, head.w - 95, head.h),
-            &format!("Выбрано  {}", self.tasks.selected.len()),
+            &tasker::local_format!("Выбрано  {}", "Selected  {}", self.tasks.selected.len()),
             16,
             t.text,
         );
@@ -146,7 +147,7 @@ impl App {
             rect(head.right() - 54, head.mid() - 14, 28, 28),
             Icon::Copy,
             Control::new(
-                "Скопировать",
+                tr("Скопировать"),
                 Cmd::Control(ControlOp::Copy(if selecting {
                     CopyKind::Rows
                 } else {
@@ -159,7 +160,7 @@ impl App {
             rect(head.right() - 23, head.mid() - 14, 28, 28),
             Icon::Close,
             Control::new(
-                "Закрыть сведения",
+                tr("Закрыть сведения"),
                 if selecting {
                     Cmd::Table(TableOp::Deselect)
                 } else {
@@ -243,9 +244,9 @@ impl App {
             rect(inner.x, btn_y + 1, w, 32),
             Control::new(
                 if multi {
-                    "Действия"
+                    tr("Действия")
                 } else {
-                    "Подробнее"
+                    tr("Подробнее")
                 },
                 if multi {
                     Cmd::Window(WindowOp::Menu(MenuKind::Task))
@@ -257,7 +258,7 @@ impl App {
         self.danger(
             c,
             rect(inner.right() - w, btn_y + 1, w, 32),
-            "Завершить",
+            tr("Завершить"),
             Cmd::Process(ProcessOp::Action(Request::Terminate)),
         );
     }
@@ -272,7 +273,7 @@ fn system_title(c: &mut Canvas, head: Rect) {
     );
     c.strong(
         rect(head.x + 33, head.y, head.w - 94, head.h),
-        "Этот компьютер",
+        tr("Этот компьютер"),
         15,
         t.text,
     );

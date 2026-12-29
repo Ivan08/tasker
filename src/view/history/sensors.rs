@@ -1,4 +1,5 @@
 use super::*;
+use crate::lang::tr;
 use crate::linux::{Gpu, System};
 use crate::view::{bytes, percent, temp, watts};
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -23,16 +24,18 @@ impl Sensor {
     pub fn label(&self) -> &str {
         match self {
             Self::Engine(name) => engine_label(name),
-            Self::CoreTemp(..) => "Ядро",
+            Self::CoreTemp(..) => tr("Ядро"),
             _ => LABELS
                 .iter()
                 .find(|(kind, _)| kind == self)
-                .map_or("Датчик", |(_, label)| label),
+                .map_or(tr("Датчик"), |(_, (ru, en))| {
+                    crate::lang::select(ru, en)
+                }),
         }
     }
     pub fn display(&self, v: f64) -> String {
         match self {
-            Self::Voltage => format!("{v:.3} В"),
+            Self::Voltage => crate::local_format!("{v:.3} В", "{v:.3} V"),
             Self::PackageTemp
             | Self::CoreTemp(..)
             | Self::Temperature
@@ -40,45 +43,53 @@ impl Sensor {
             | Self::Hotspot => temp(Some(v)),
             Self::Watts => watts(Some(v)),
             Self::VideoMemory => bytes(v as u64),
-            Self::CpuClock | Self::CoreClock | Self::MemoryClock => format!("{v:.0} МГц"),
-            Self::Fan => format!("{v:.0} об/мин"),
+            Self::CpuClock | Self::CoreClock | Self::MemoryClock => {
+                crate::local_format!("{v:.0} МГц", "{v:.0} MHz")
+            }
+            Self::Fan => crate::local_format!("{v:.0} об/мин", "{v:.0} rpm"),
             _ => percent(v),
         }
     }
 }
 
-const LABELS: &[(Sensor, &str)] = &[
-    (Sensor::PackageTemp, "Температура CPU"),
-    (Sensor::CpuClock, "Средняя частота"),
-    (Sensor::Activity, "Загрузка GPU"),
-    (Sensor::Bandwidth, "Контроллер памяти"),
-    (Sensor::VideoMemory, "Видеопамять"),
-    (Sensor::Temperature, "Температура GPU"),
-    (Sensor::MemoryTemp, "Температура памяти"),
-    (Sensor::Hotspot, "Горячая точка"),
-    (Sensor::Voltage, "Напряжение GPU"),
-    (Sensor::Watts, "Мощность"),
-    (Sensor::CoreClock, "Частота GPU"),
-    (Sensor::MemoryClock, "Частота памяти"),
-    (Sensor::Fan, "Вентилятор"),
+const LABELS: &[(Sensor, (&str, &str))] = &[
+    (Sensor::PackageTemp, ("Температура CPU", "CPU temperature")),
+    (Sensor::CpuClock, ("Средняя частота", "Average clock")),
+    (Sensor::Activity, ("Загрузка GPU", "GPU load")),
+    (
+        Sensor::Bandwidth,
+        ("Контроллер памяти", "Memory controller"),
+    ),
+    (Sensor::VideoMemory, ("Видеопамять", "Video memory")),
+    (Sensor::Temperature, ("Температура GPU", "GPU temperature")),
+    (
+        Sensor::MemoryTemp,
+        ("Температура памяти", "Memory temperature"),
+    ),
+    (Sensor::Hotspot, ("Горячая точка", "Hotspot")),
+    (Sensor::Voltage, ("Напряжение GPU", "GPU voltage")),
+    (Sensor::Watts, ("Мощность", "Power")),
+    (Sensor::CoreClock, ("Частота GPU", "GPU clock")),
+    (Sensor::MemoryClock, ("Частота памяти", "Memory clock")),
+    (Sensor::Fan, ("Вентилятор", "Fan")),
 ];
 
 fn engine_label(name: &str) -> &str {
     match name {
-        "render" | "rcs" | "gfx" => "Рендер",
-        "copy" | "bcs" | "dma" => "Копирование",
-        "video" | "vcs" => "Видео",
-        "video-enhance" | "vecs" => "Обработка видео",
-        "compute" | "ccs" => "Вычисления",
+        "render" | "rcs" | "gfx" => tr("Рендер"),
+        "copy" | "bcs" | "dma" => tr("Копирование"),
+        "video" | "vcs" => tr("Видео"),
+        "video-enhance" | "vecs" => tr("Обработка видео"),
+        "compute" | "ccs" => tr("Вычисления"),
         _ => codec_label(name),
     }
 }
 fn codec_label(name: &str) -> &str {
     match name {
-        "enc" | "nvenc" => "Кодирование видео",
-        "dec" | "nvdec" => "Декодирование видео",
-        "nvjpg" | "jpeg" => "Декодирование JPEG",
-        "nvofa" => "Оптический поток",
+        "enc" | "nvenc" => tr("Кодирование видео"),
+        "dec" | "nvdec" => tr("Декодирование видео"),
+        "nvjpg" | "jpeg" => tr("Декодирование JPEG"),
+        "nvofa" => tr("Оптический поток"),
         _ => name,
     }
 }

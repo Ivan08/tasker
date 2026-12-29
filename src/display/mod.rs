@@ -15,6 +15,9 @@ pub fn run(app: App, backend: &str, portable: bool) -> Result<()> {
     match backend {
         "wayland" => wayland::run(rt, wayland_client::Connection::connect_to_env()?, portable),
         "x11" => x11::run(rt, portable),
+        "auto" if rt.app.is_mini() && std::env::var_os("DISPLAY").is_some() => {
+            x11::run(rt, portable)
+        }
         "auto" => {
             if wayland && let Ok(connection) = wayland_client::Connection::connect_to_env() {
                 return wayland::run(rt, connection, portable);

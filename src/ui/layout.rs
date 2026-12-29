@@ -1,12 +1,13 @@
 use super::*;
+use tasker::lang::tr;
 
 mod navigation;
 mod titlebar;
 pub(super) fn interval(ms: u64) -> String {
     if ms == 500 {
-        "0,5 с".into()
+        tr("0,5 с").into()
     } else {
-        format!("{} с", ms / 1000)
+        tasker::local_format!("{} с", "{} s", ms / 1000)
     }
 }
 
@@ -46,7 +47,7 @@ impl App {
         let t = c.t;
         if !self.ready || self.snap.page != self.page {
             c.panel(area, 10, t.surface, t.border);
-            c.center(area, "Чтение системных данных…", 15, t.muted);
+            c.center(area, tr("Чтение системных данных…"), 15, t.muted);
         } else {
             match self.page {
                 Page::Processes => {
@@ -71,8 +72,9 @@ impl App {
         let text = if let Some(w) = &self.snap.warning {
             w.clone()
         } else {
-            format!(
+            tasker::local_format!(
                 "Процессов  {}     ·     Потоков  {}     ·     Время работы  {}",
+                "Processes  {}     ·     Threads  {}     ·     Uptime  {}",
                 compact_count(s.processes as u64),
                 compact_count(s.threads),
                 uptime(s.uptime)
@@ -101,18 +103,18 @@ impl App {
         let user = if linux::current_uid() == 0 {
             "root"
         } else {
-            "Пользователь"
+            tr("Пользователь")
         };
         let x = r.right() - 122;
         c.icon(Icon::User, rect(x, r.mid() - 7, 15, 15), t.muted);
         c.left(rect(x + 21, r.y, 102, r.h), user, 12, t.muted);
         if r.w > 850 {
             let state = if self.paused {
-                "Пауза"
+                tr("Пауза")
             } else if self.frozen {
-                "Порядок фиксирован"
+                tr("Порядок фиксирован")
             } else {
-                "Обновляется"
+                tr("Обновляется")
             };
             let width = c.measure(state, 12, false);
             c.right(rect(x - 168, r.y, 141, r.h), state, 12, t.muted);

@@ -1,15 +1,19 @@
 use super::*;
 use linux::Gpu;
+use tasker::lang::tr;
 
 fn mhz(v: Option<u64>) -> String {
-    v.map_or_else(|| NA.into(), |n| format!("{n} МГц"))
+    v.map_or_else(
+        || NA.into(),
+        |n| tasker::local_format!("{n} МГц", "{n} MHz"),
+    )
 }
 
 pub(super) fn readings(g: &Gpu) -> Stats {
     let load = g.activity().map_or_else(
         || {
             if g.sleeping {
-                "Сон".into()
+                tr("Сон").into()
             } else {
                 NA.into()
             }
@@ -20,46 +24,49 @@ pub(super) fn readings(g: &Gpu) -> Stats {
     let mut stats = vec![
         (
             if g.outside_rc6 {
-                "Вне RC6"
+                tr("Вне RC6")
             } else {
-                "Загрузка"
+                tr("Загрузка")
             },
             load,
         ),
-        ("Частота GPU", mhz(g.mhz)),
+        (tr("Частота GPU"), mhz(g.mhz)),
     ];
     if let Some(total) = g.vram {
         dedicated(g, total, &mut stats);
     } else {
         shared(g, &mut stats);
     }
-    stats.push(("Драйвер", or_na(&driver)));
-    stats.push(("Адрес PCI", or_na(&g.pci)));
+    stats.push((tr("Драйвер"), or_na(&driver)));
+    stats.push((tr("Адрес PCI"), or_na(&g.pci)));
     stats
 }
 
 fn dedicated(g: &Gpu, total: u64, stats: &mut Stats) {
     stats.extend([
-        ("Занято VRAM", g.vram_used.map_or_else(|| NA.into(), bytes)),
-        ("Объём VRAM", bytes(total)),
-        ("Температура", temp(g.temp)),
-        ("Мощность", watts(g.watts)),
-        ("Частота памяти", mhz(g.memory_mhz)),
         (
-            "Контроллер памяти",
+            tr("Занято VRAM"),
+            g.vram_used.map_or_else(|| NA.into(), bytes),
+        ),
+        (tr("Объём VRAM"), bytes(total)),
+        (tr("Температура"), temp(g.temp)),
+        (tr("Мощность"), watts(g.watts)),
+        (tr("Частота памяти"), mhz(g.memory_mhz)),
+        (
+            tr("Контроллер памяти"),
             g.mem_busy.map_or_else(|| NA.into(), percent),
         ),
-        ("Лимит мощности", watts(g.power_cap)),
-        ("Режим", power_mode(g)),
+        (tr("Лимит мощности"), watts(g.power_cap)),
+        (tr("Режим"), power_mode(g)),
     ]);
 }
 fn power_mode(g: &Gpu) -> String {
     g.pstate.map_or_else(
         || {
             if g.sleeping {
-                "Сон".into()
+                tr("Сон").into()
             } else {
-                "Активно".into()
+                tr("Активно").into()
             }
         },
         |p| format!("P{p}"),
@@ -73,33 +80,33 @@ fn shared(g: &Gpu, stats: &mut Stats) {
         .filter_map(|u| u.memory)
         .fold(0u64, u64::saturating_add);
     stats.push((
-        "Память клиентов",
+        tr("Память клиентов"),
         if client_mem > 0 {
             bytes(client_mem)
         } else {
             NA.into()
         },
     ));
-    stats.push(("Процессы GPU", g.clients.len().to_string()));
+    stats.push((tr("Процессы GPU"), g.clients.len().to_string()));
     for (name, v) in g.engines.iter().take(4) {
         let label = engine(name);
         stats.push((label, percent(*v)));
     }
     if g.temp.is_some() {
-        stats.push(("Температура", temp(g.temp)));
+        stats.push((tr("Температура"), temp(g.temp)));
     }
     if g.watts.is_some() {
-        stats.push(("Мощность", watts(g.watts)));
+        stats.push((tr("Мощность"), watts(g.watts)));
     }
 }
 
 fn engine(name: &str) -> &'static str {
     match name {
-        "render" | "rcs" => "Рендер · DRM",
-        "copy" | "bcs" => "Копирование · DRM",
-        "video" | "vcs" => "Видео · DRM",
-        "video-enhance" | "vecs" => "Обработка · DRM",
-        "compute" | "ccs" => "Вычисления · DRM",
-        _ => "Движок · DRM",
+        "render" | "rcs" => tr("Рендер · DRM"),
+        "copy" | "bcs" => tr("Копирование · DRM"),
+        "video" | "vcs" => tr("Видео · DRM"),
+        "video-enhance" | "vecs" => tr("Обработка · DRM"),
+        "compute" | "ccs" => tr("Вычисления · DRM"),
+        _ => tr("Движок · DRM"),
     }
 }

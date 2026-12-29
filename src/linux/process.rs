@@ -1,4 +1,5 @@
 use super::Rates;
+use crate::lang::tr;
 use std::io;
 use std::sync::Arc;
 use std::{fs, str};
@@ -59,21 +60,21 @@ pub struct State(pub u8);
 impl State {
     pub fn label(self) -> &'static str {
         match self.0 {
-            b'R' => "Работает",
-            b'S' => "Сон",
-            b'D' => "Ждёт I/O",
-            b'Z' => "Зомби",
-            b'I' => "Простой",
-            b'X' | b'x' => "Завершён",
-            b'P' => "Пауза",
+            b'R' => tr("Работает"),
+            b'S' => tr("Сон"),
+            b'D' => tr("Ждёт I/O"),
+            b'Z' => tr("Зомби"),
+            b'I' => tr("Простой"),
+            b'X' | b'x' => tr("Завершён"),
+            b'P' => tr("Пауза"),
             _ => self.stop_label(),
         }
     }
     fn stop_label(self) -> &'static str {
         match self.0 {
-            b'T' => "Остановлен",
-            b't' => "Отладка",
-            _ => "Прочее",
+            b'T' => tr("Остановлен"),
+            b't' => tr("Отладка"),
+            _ => tr("Прочее"),
         }
     }
     pub fn stopped(self) -> bool {
@@ -190,7 +191,7 @@ pub(super) fn validate(key: ProcessKey) -> io::Result<()> {
     if stat(&data).is_some_and(|s| s.start == key.start) {
         Ok(())
     } else {
-        Err(io::Error::other("PID уже принадлежит другому процессу"))
+        Err(io::Error::other(tr("PID уже принадлежит другому процессу")))
     }
 }
 

@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn gpu_sensors(&mut self, c: &mut Canvas, id: &str, area: Rect) {
@@ -11,18 +12,22 @@ impl App {
             detail.push(format!("PCIe  {link}"));
         }
         if let Some(link) = &g.pcie_max {
-            detail.push(format!("Макс.  {link}"));
+            detail.push(tasker::local_format!("Макс.  {link}", "Max.  {link}"));
         }
         if let Some(n) = g.vram_reserved
             && n > 0
         {
-            detail.push(format!("Резерв VRAM  {}", bytes(n)));
+            detail.push(tasker::local_format!(
+                "Резерв VRAM  {}",
+                "VRAM reserved  {}",
+                bytes(n)
+            ));
         }
         if let Some(p) = g.pstate {
-            detail.push(format!("Режим  P{p}"));
+            detail.push(tasker::local_format!("Режим  P{p}", "Mode  P{p}"));
         }
         if g.outside_rc6 {
-            detail.push("RC6 отражает время вне режима сна. Движки DRM учитывают только доступные процессы.".into());
+            detail.push(tr("RC6 отражает время вне режима сна. Движки DRM учитывают только доступные процессы.").into());
         }
         let area = if detail.is_empty() {
             area
@@ -40,7 +45,12 @@ impl App {
         let t = c.t;
         let n = self.history.sensors.get(key).map_or(0, |lines| lines.len()) as i32;
         if n == 0 {
-            c.center(area, "Драйвер пока не передал данные датчиков", 14, t.muted);
+            c.center(
+                area,
+                tr("Драйвер пока не передал данные датчиков"),
+                14,
+                t.muted,
+            );
             return;
         }
 
@@ -142,8 +152,11 @@ impl<'a> Reading<'a> {
         };
 
         let label = match kind {
-            Sensor::Activity if gpu.is_some_and(|g| g.outside_rc6) => "Вне RC6".into(),
-            Sensor::CoreTemp(package, core) => format!("CPU {package} · Ядро {core}").into(),
+            Sensor::Activity if gpu.is_some_and(|g| g.outside_rc6) => tr("Вне RC6").into(),
+            Sensor::CoreTemp(package, core) => {
+                tasker::local_format!("CPU {package} · Ядро {core}", "CPU {package} · Core {core}")
+                    .into()
+            }
             _ => kind.label().into(),
         };
         Self {
@@ -209,15 +222,20 @@ impl<'a> Reading<'a> {
             && (app.input.pointer.0 - x).abs() <= (r.w * app.interval as i32 / 60000).max(8)
         {
             c.marker(r, x, y, color);
-            return format!(
+            return tasker::local_format!(
                 "{label}   ·   −{:.1} с   ·   {}   ·   Пик {}",
+                "{label}   ·   −{:.1} s   ·   {}   ·   Peak {}",
                 now.saturating_duration_since(point.at).as_secs_f64(),
                 kind.display(point.value),
                 kind.display(peak)
             );
         }
 
-        format!("{label}   ·   Пик {}", kind.display(peak))
+        tasker::local_format!(
+            "{label}   ·   Пик {}",
+            "{label}   ·   Peak {}",
+            kind.display(peak)
+        )
     }
 }
 fn style(kind: &Sensor, gpu: Option<&linux::Gpu>, cpu_limit: f64, t: Theme) -> (f64, Color) {

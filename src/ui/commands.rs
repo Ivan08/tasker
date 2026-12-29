@@ -24,6 +24,7 @@ pub(super) enum WindowOp {
     Help,
     Menu(MenuKind),
     Light,
+    Extra(ExtraOp),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,4 +116,14 @@ impl Cmd {
                 | Cmd::Dialog(DialogOp::Inspect)
         )
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum ExtraOp {
+    Mini,
+    Palette(usize),
+    Language,
+    Manage(crate::manager::Scope),
+    ManageAction(crate::manager::Action, String),
+    Reload,
 }

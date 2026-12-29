@@ -1,12 +1,14 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn task_menu(&self) -> Vec<Item> {
         let mut out = Vec::new();
         if let Some(key) = self.single_key() {
             out.extend([
-                Item::new("Подробнее    Enter", Cmd::Dialog(DialogOp::Inspect)).icon(Icon::Info),
-                Item::new("Подключения", Cmd::Socket(SocketOp::JumpSockets(key)))
+                Item::new(tr("Подробнее    Enter"), Cmd::Dialog(DialogOp::Inspect))
+                    .icon(Icon::Info),
+                Item::new(tr("Подключения"), Cmd::Socket(SocketOp::JumpSockets(key)))
                     .icon(Icon::Network),
             ]);
         }
@@ -17,7 +19,11 @@ impl App {
             .all(|k| self.tasks.pinned.contains(k));
         out.push(pin_item(pinned));
         out.push(
-            Item::new("Скопировать", Cmd::Window(WindowOp::Menu(MenuKind::Copy))).icon(Icon::Copy),
+            Item::new(
+                tr("Скопировать"),
+                Cmd::Window(WindowOp::Menu(MenuKind::Copy)),
+            )
+            .icon(Icon::Copy),
         );
         out.push(Item::sep());
         self.task_actions(&mut out);
@@ -26,24 +32,24 @@ impl App {
     fn task_actions(&self, out: &mut Vec<Item>) {
         out.extend([
             Item::new(
-                "Изменить приоритет",
+                tr("Изменить приоритет"),
                 Cmd::Window(WindowOp::Menu(MenuKind::Priority)),
             )
             .icon(Icon::Activity),
-            Item::new("Назначить ядра", Cmd::Process(ProcessOp::Affinity)).icon(Icon::Cpu),
+            Item::new(tr("Назначить ядра"), Cmd::Process(ProcessOp::Affinity)).icon(Icon::Cpu),
             Item::new(
-                "Приостановить",
+                tr("Приостановить"),
                 Cmd::Process(ProcessOp::Action(Request::Stop)),
             )
             .icon(Icon::Pause),
             Item::new(
-                "Продолжить",
+                tr("Продолжить"),
                 Cmd::Process(ProcessOp::Action(Request::Continue)),
             )
             .icon(Icon::Play),
             Item::sep(),
             Item::new(
-                "Завершить    Delete",
+                tr("Завершить    Delete"),
                 Cmd::Process(ProcessOp::Action(Request::Terminate)),
             )
             .icon(Icon::Stop)
@@ -55,7 +61,7 @@ impl App {
         if self.single_key().is_some() {
             out.push(
                 Item::new(
-                    "Завершить дерево",
+                    tr("Завершить дерево"),
                     Cmd::Process(ProcessOp::Action(Request::Tree)),
                 )
                 .icon(Icon::Tree)
@@ -64,7 +70,7 @@ impl App {
         }
         out.push(
             Item::new(
-                "Завершить принудительно",
+                tr("Завершить принудительно"),
                 Cmd::Process(ProcessOp::Action(Request::Kill)),
             )
             .icon(Icon::Close)
@@ -77,12 +83,12 @@ impl App {
             .and_then(|k| self.snap.process(k))
             .map(|p| p.nice);
         [
-            (-15, "Очень высокий"),
-            (-5, "Высокий"),
-            (0, "Обычный"),
-            (5, "Пониженный"),
-            (10, "Низкий"),
-            (19, "Минимальный"),
+            (-15, tr("Очень высокий")),
+            (-5, tr("Высокий")),
+            (0, tr("Обычный")),
+            (5, tr("Пониженный")),
+            (10, tr("Низкий")),
+            (19, tr("Минимальный")),
         ]
         .into_iter()
         .map(|(n, label)| {
@@ -104,7 +110,7 @@ impl App {
             .iter()
             .map(|&key| {
                 Item::new(
-                    format!("К процессу   PID {}", key.pid),
+                    tasker::local_format!("К процессу   PID {}", "Go to process   PID {}", key.pid),
                     Cmd::Dialog(DialogOp::JumpProcess(key)),
                 )
                 .icon(Icon::Tasks)
@@ -115,7 +121,7 @@ impl App {
         if conn.can_disconnect() {
             out.push(Item::sep());
             out.push(
-                Item::new("Разъединить TCP", Cmd::Dialog(DialogOp::Disconnect))
+                Item::new(tr("Разъединить TCP"), Cmd::Dialog(DialogOp::Disconnect))
                     .icon(Icon::Stop)
                     .danger(),
             );
@@ -125,12 +131,12 @@ impl App {
     fn socket_copy(&self, out: &mut Vec<Item>, conn: &Connection) {
         out.extend([
             Item::new(
-                "Скопировать строку",
+                tr("Скопировать строку"),
                 Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
             )
             .icon(Icon::Copy),
             Item::new(
-                "Локальный адрес",
+                tr("Локальный адрес"),
                 Cmd::Control(ControlOp::Copy(CopyKind::Local)),
             )
             .icon(Icon::Link),
@@ -142,7 +148,7 @@ impl App {
         }) {
             out.push(
                 Item::new(
-                    "Скопировать путь",
+                    tr("Скопировать путь"),
                     Cmd::Control(ControlOp::Copy(CopyKind::Path)),
                 )
                 .icon(Icon::Folder),
@@ -151,7 +157,7 @@ impl App {
         if conn.id.remote.port() != 0 {
             out.push(
                 Item::new(
-                    "Удалённый адрес",
+                    tr("Удалённый адрес"),
                     Cmd::Control(ControlOp::Copy(CopyKind::Remote)),
                 )
                 .icon(Icon::Link),
@@ -163,9 +169,9 @@ impl App {
 fn pin_item(pinned: bool) -> Item {
     Item::new(
         if pinned {
-            "Открепить"
+            tr("Открепить")
         } else {
-            "Закрепить вверху"
+            tr("Закрепить вверху")
         },
         Cmd::Table(TableOp::Pin),
     )

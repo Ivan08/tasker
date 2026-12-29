@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(in crate::ui) fn connections(&mut self, c: &mut Canvas, r: Rect) {
@@ -18,11 +19,11 @@ impl App {
     }
     fn socket_bar(&mut self, c: &mut Canvas, bar: Rect) {
         let t = c.t;
-        section(c, bar, "Подключения", self.net.matched);
+        section(c, bar, tr("Подключения"), self.net.matched);
         let mut x = bar.x + 226;
         for (label, count, color) in [
-            ("Слушают", self.net.listens, t.blue),
-            ("Установлены", self.net.established, t.green),
+            (tr("Слушают"), self.net.listens, t.blue),
+            (tr("Установлены"), self.net.established, t.green),
             ("UDP", self.net.udp, t.violet),
         ] {
             let name = format!("{label}  {count}");
@@ -37,7 +38,7 @@ impl App {
             c,
             rect(bar.right() - 46, bar.mid() - 15, 32, 30),
             Icon::Refresh,
-            Control::new("Обновить · F5", Cmd::Control(ControlOp::Refresh)),
+            Control::new(tr("Обновить · F5"), Cmd::Control(ControlOp::Refresh)),
         );
     }
     fn socket_columns(&self, head: Rect) -> (Vec<(SocketColumn, Rect)>, bool) {
@@ -74,7 +75,7 @@ impl App {
             if self.hit(
                 cell,
                 Cmd::Socket(SocketOp::SortSocket(col)),
-                format!("{} · сортировать", col.label()),
+                tasker::local_format!("{} · сортировать", "{} · sort", col.label()),
             ) {
                 c.fill(cell, t.hover);
             }
@@ -97,10 +98,18 @@ impl App {
         if let Some(conn) = self.net.selected(&self.snap) {
             let mut info = format!("{}    →    {}", conn.id.local, conn.id.remote);
             if let Some(us) = conn.rtt_us {
-                info += &format!("    ·    RTT {:.1} мс", us as f64 / 1000.);
+                info += &tasker::local_format!(
+                    "    ·    RTT {:.1} мс",
+                    "    ·    RTT {:.1} ms",
+                    us as f64 / 1000.
+                );
             }
             if conn.owners.len() > 1 {
-                info += &format!("    ·    Владельцев {}", conn.owners.len());
+                info += &tasker::local_format!(
+                    "    ·    Владельцев {}",
+                    "    ·    Owners {}",
+                    conn.owners.len()
+                );
             }
             let owner = conn.owners.first().copied();
             let disconnect = conn.can_disconnect();
@@ -115,7 +124,7 @@ impl App {
         } else {
             c.left(
                 bottom.inset(15, 0),
-                "Двойной щелчок открывает процесс. Примеры поиска    port:443  |  pid:1234",
+                tr("Двойной щелчок открывает процесс. Примеры поиска    port:443  |  pid:1234"),
                 12,
                 t.muted,
             );
@@ -135,7 +144,7 @@ impl App {
             self.danger(
                 c,
                 rect(x, bottom.mid() - 15, 114, 30),
-                "Разъединить",
+                tr("Разъединить"),
                 Cmd::Dialog(DialogOp::Disconnect),
             );
             x -= 8;
@@ -145,7 +154,7 @@ impl App {
             self.button(
                 c,
                 rect(x, bottom.mid() - 15, 116, 30),
-                Control::new("К процессу", Cmd::Dialog(DialogOp::JumpProcess(key))),
+                Control::new(tr("К процессу"), Cmd::Dialog(DialogOp::JumpProcess(key))),
             );
         }
         x -= 43;
@@ -154,7 +163,7 @@ impl App {
             rect(x, bottom.mid() - 15, 34, 30),
             Icon::Copy,
             Control::new(
-                "Скопировать строку",
+                tr("Скопировать строку"),
                 Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
             ),
         );

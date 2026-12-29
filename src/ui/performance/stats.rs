@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 // Only the detailed panel formats hardware counters and network addresses.
 // The overview and sidebar request just the name, label, units and scale.
@@ -17,62 +18,65 @@ impl Source<'_> {
 fn cpu(s: &System) -> Stats {
     let host = &s.host;
     vec![
-        ("Загрузка", percent(s.cpu.usage)),
-        ("Средняя частота", frequency(s.cpu.mhz)),
-        ("Температура", temp(s.cpu_temp)),
-        ("Мощность", watts(s.cpu_power)),
+        (tr("Загрузка"), percent(s.cpu.usage)),
+        (tr("Средняя частота"), frequency(s.cpu.mhz)),
+        (tr("Температура"), temp(s.cpu_temp)),
+        (tr("Мощность"), watts(s.cpu_power)),
         (
-            "Физические ядра",
+            tr("Физические ядра"),
             if host.physical > 0 {
                 host.physical.to_string()
             } else {
                 NA.into()
             },
         ),
-        ("Логические CPU", s.cores.len().to_string()),
-        ("Макс. частота", frequency(host.max_mhz as f64)),
-        ("Время ядра", percent(s.cpu.kernel)),
-        ("Процессы", compact_count(s.processes as u64)),
-        ("Потоки", compact_count(s.threads)),
+        (tr("Логические CPU"), s.cores.len().to_string()),
+        (tr("Макс. частота"), frequency(host.max_mhz as f64)),
+        (tr("Время ядра"), percent(s.cpu.kernel)),
+        (tr("Процессы"), compact_count(s.processes as u64)),
+        (tr("Потоки"), compact_count(s.threads)),
         (
-            "Средняя нагрузка",
+            tr("Средняя нагрузка"),
             format!("{:.2}  {:.2}  {:.2}", s.load[0], s.load[1], s.load[2]),
         ),
-        ("Время работы", uptime(s.uptime)),
+        (tr("Время работы"), uptime(s.uptime)),
     ]
 }
 
 fn memory(m: &linux::Memory) -> Stats {
     vec![
-        ("Занято", bytes(m.used())),
-        ("Доступно", bytes(m.available)),
-        ("Свободно", bytes(m.free)),
-        ("Кэш", bytes(m.cache)),
-        ("Буферы", bytes(m.buffers)),
-        ("Общая память", bytes(m.shared)),
-        ("Память slab", bytes(m.slab)),
-        ("Ожидает записи", bytes(m.dirty)),
-        ("Всего RAM", bytes(m.total)),
-        ("Загрузка", percent(m.percent())),
-        ("Подкачка", bytes(m.swap.saturating_sub(m.swap_free))),
-        ("Всего swap", bytes(m.swap)),
+        (tr("Занято"), bytes(m.used())),
+        (tr("Доступно"), bytes(m.available)),
+        (tr("Свободно"), bytes(m.free)),
+        (tr("Кэш"), bytes(m.cache)),
+        (tr("Буферы"), bytes(m.buffers)),
+        (tr("Общая память"), bytes(m.shared)),
+        (tr("Память slab"), bytes(m.slab)),
+        (tr("Ожидает записи"), bytes(m.dirty)),
+        (tr("Всего RAM"), bytes(m.total)),
+        (tr("Загрузка"), percent(m.percent())),
+        (tr("Подкачка"), bytes(m.swap.saturating_sub(m.swap_free))),
+        (tr("Всего swap"), bytes(m.swap)),
     ]
 }
 
 fn disk(d: &linux::Disk) -> Stats {
     vec![
-        ("Чтение", speed(d.rates.input)),
-        ("Запись", speed(d.rates.output)),
-        ("Активное время", percent(d.busy)),
-        ("Температура", temp(d.temp)),
-        ("Чтений в секунду", format!("{:.0}", d.iops.input)),
-        ("Записей в секунду", format!("{:.0}", d.iops.output)),
-        ("Очередь", d.queue.to_string()),
-        ("Задержка", format!("{:.2} мс", d.latency_ms)),
-        ("Прочитано", bytes(d.bytes[0])),
-        ("Записано", bytes(d.bytes[1])),
-        ("Тип", d.kind.into()),
-        ("Объём", bytes(d.capacity)),
+        (tr("Чтение"), speed(d.rates.input)),
+        (tr("Запись"), speed(d.rates.output)),
+        (tr("Активное время"), percent(d.busy)),
+        (tr("Температура"), temp(d.temp)),
+        (tr("Чтений в секунду"), format!("{:.0}", d.iops.input)),
+        (tr("Записей в секунду"), format!("{:.0}", d.iops.output)),
+        (tr("Очередь"), d.queue.to_string()),
+        (
+            tr("Задержка"),
+            tasker::local_format!("{:.2} мс", "{:.2} ms", d.latency_ms),
+        ),
+        (tr("Прочитано"), bytes(d.bytes[0])),
+        (tr("Записано"), bytes(d.bytes[1])),
+        (tr("Тип"), d.kind.into()),
+        (tr("Объём"), bytes(d.capacity)),
     ]
 }
 
@@ -89,23 +93,26 @@ fn addresses(n: &linux::Nic, v6: bool) -> String {
 
 fn network(n: &linux::Nic) -> Stats {
     vec![
-        ("Приём", speed(n.rates.input)),
-        ("Отдача", speed(n.rates.output)),
-        ("Получено", bytes(n.bytes[0])),
-        ("Отправлено", bytes(n.bytes[1])),
-        ("Входящие пакеты", compact_count(n.packets[0])),
-        ("Исходящие пакеты", compact_count(n.packets[1])),
+        (tr("Приём"), speed(n.rates.input)),
+        (tr("Отдача"), speed(n.rates.output)),
+        (tr("Получено"), bytes(n.bytes[0])),
+        (tr("Отправлено"), bytes(n.bytes[1])),
+        (tr("Входящие пакеты"), compact_count(n.packets[0])),
+        (tr("Исходящие пакеты"), compact_count(n.packets[1])),
         (
-            "Ошибки RX / TX",
+            tr("Ошибки RX / TX"),
             format!("{} / {}", n.errors[0], n.errors[1]),
         ),
         (
-            "Потери RX / TX",
+            tr("Потери RX / TX"),
             format!("{} / {}", n.dropped[0], n.dropped[1]),
         ),
         (
-            "Скорость линии",
-            n.speed.map_or_else(|| NA.into(), |v| format!("{v} Мбит/с")),
+            tr("Скорость линии"),
+            n.speed.map_or_else(
+                || NA.into(),
+                |v| tasker::local_format!("{v} Мбит/с", "{v} Mbps"),
+            ),
         ),
         ("MAC", or_na(&n.mac)),
         ("IPv4", addresses(n, false)),
@@ -113,18 +120,23 @@ fn network(n: &linux::Nic) -> Stats {
     ]
 }
 fn battery(b: &linux::Battery) -> Stats {
-    let energy = |v: Option<f64>| v.map_or_else(|| NA.into(), |n| format!("{n:.1} Вт·ч"));
+    let energy = |v: Option<f64>| {
+        v.map_or_else(
+            || NA.into(),
+            |n| tasker::local_format!("{n:.1} Вт·ч", "{n:.1} Wh"),
+        )
+    };
     vec![
-        ("Заряд", format!("{}%", b.percent)),
-        ("Состояние", battery_state(&b.status).to_owned()),
-        ("Мощность", watts(b.watts)),
-        ("Здоровье", b.health.map_or_else(|| NA.into(), percent)),
-        ("Энергия", energy(b.wh)),
-        ("Полная ёмкость", energy(b.full_wh)),
+        (tr("Заряд"), format!("{}%", b.percent)),
+        (tr("Состояние"), battery_state(&b.status).to_owned()),
+        (tr("Мощность"), watts(b.watts)),
+        (tr("Здоровье"), b.health.map_or_else(|| NA.into(), percent)),
+        (tr("Энергия"), energy(b.wh)),
+        (tr("Полная ёмкость"), energy(b.full_wh)),
         (
-            "Циклы",
+            tr("Циклы"),
             b.cycles.map_or_else(|| NA.into(), |v| v.to_string()),
         ),
-        ("Обновление", "10 с".into()),
+        (tr("Обновление"), tr("10 с").into()),
     ]
 }

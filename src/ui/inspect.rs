@@ -1,5 +1,6 @@
 //! A process has one sampling target. Its compact readout and its full
 //! inspector use the same measurements, independently of visible columns.
+use tasker::lang::tr;
 mod metrics;
 mod plots;
 mod readout;
@@ -34,11 +35,11 @@ impl ProcessTab {
 
     fn label(self, data: Option<&Inspect>) -> Cow<'static, str> {
         let name = match self {
-            Self::Load => "Нагрузка",
-            Self::General => "Общие",
-            Self::Threads => "Потоки",
-            Self::Files => "Файлы",
-            Self::Modules => "Модули",
+            Self::Load => tr("Нагрузка"),
+            Self::General => tr("Общие"),
+            Self::Threads => tr("Потоки"),
+            Self::Files => tr("Файлы"),
+            Self::Modules => tr("Модули"),
         };
         let count = data.and_then(|d| match self {
             Self::Threads => Some(d.threads.len()),
@@ -60,8 +61,8 @@ impl ProcessTab {
             Self::Modules => data.modules.as_slice().into(),
             Self::General => {
                 let mut lines = vec![
-                    format!("Команда   {}", data.command),
-                    format!("Каталог   {}", data.cwd),
+                    tasker::local_format!("Команда   {}", "Command   {}", data.command),
+                    tasker::local_format!("Каталог   {}", "Directory   {}", data.cwd),
                 ];
                 lines.extend(data.status.iter().cloned());
                 lines.into()
@@ -168,20 +169,20 @@ impl App {
                 self.inspect_list(c, content, &d.tab.lines(data), d.tab == ProcessTab::General);
             } else {
                 let text = if !live {
-                    "Процесс завершён"
+                    tr("Процесс завершён")
                 } else if d.loading.is_some() {
-                    "Чтение данных процесса…"
+                    tr("Чтение данных процесса…")
                 } else {
-                    "Данные недоступны. Нажмите F5 для повторной попытки"
+                    tr("Данные недоступны. Нажмите F5 для повторной попытки")
                 };
                 c.center(content, text, 14, t.muted);
             }
             let status = if !live {
-                "Процесс завершён"
+                tr("Процесс завершён")
             } else if d.loading.is_some() {
-                "Обновление данных…"
+                tr("Обновление данных…")
             } else {
-                "Снимок процесса   ·   Обновить F5"
+                tr("Снимок процесса   ·   Обновить F5")
             };
             c.left(footer, status, 12, t.muted);
         }
@@ -210,9 +211,9 @@ impl App {
         let mut x = footer.x;
         if live {
             let (icon, hint) = if self.paused {
-                (Icon::Play, "Продолжить мониторинг · Пробел")
+                (Icon::Play, tr("Продолжить мониторинг · Пробел"))
             } else {
-                (Icon::Pause, "Приостановить мониторинг · Пробел")
+                (Icon::Pause, tr("Приостановить мониторинг · Пробел"))
             };
             self.tool(
                 c,
@@ -232,13 +233,14 @@ impl App {
     }
     fn process_status(&self, t: Theme, live: bool) -> (String, Color) {
         if !live {
-            ("Процесс завершён   ·   Последние 60 с".into(), t.muted)
+            (tr("Процесс завершён   ·   Последние 60 с").into(), t.muted)
         } else if self.paused {
-            ("Пауза   ·   Последние 60 с".into(), t.orange)
+            (tr("Пауза   ·   Последние 60 с").into(), t.orange)
         } else {
             (
-                format!(
+                tasker::local_format!(
                     "Последние 60 с   ·   Интервал {}",
+                    "Last 60 s   ·   Interval {}",
                     layout::interval(self.interval)
                 ),
                 t.green,
@@ -257,7 +259,7 @@ impl App {
             step,
         ) / step;
         if lines.is_empty() {
-            c.center(list, "Нет данных или недостаточно прав", 14, t.muted);
+            c.center(list, tr("Нет данных или недостаточно прав"), 14, t.muted);
         }
         for (i, text) in lines
             .iter()

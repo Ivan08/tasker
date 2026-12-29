@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub fn press(&mut self, button: u32, mods: Mods) {
@@ -82,6 +83,9 @@ impl App {
         }
     }
     fn context_menu(&mut self, cmd: Cmd) {
+        if self.is_mini() {
+            return;
+        }
         self.menu = None;
         let kind = match cmd {
             Cmd::Task(TaskOp::Row(i)) => {
@@ -175,7 +179,7 @@ impl App {
             {
                 self.jump(key);
             } else {
-                self.notice("Владелец сокета недоступен", false);
+                self.notice(tr("Владелец сокета недоступен"), false);
             }
         }
     }

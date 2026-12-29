@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 use tasker::linux::actions::{affinity, subtree};
 
 impl App {
@@ -31,33 +32,28 @@ impl App {
             return;
         };
         if keys.is_empty() {
-            self.notice("Выберите процесс", true);
+            self.notice(tr("Выберите процесс"), true);
             return;
         }
         if keys
             .iter()
             .any(|k| k.pid <= 1 || k.pid == std::process::id())
         {
-            self.notice("Снимите выделение с Tasker и PID 1", true);
+            self.notice(tr("Снимите выделение с Tasker и PID 1"), true);
             return;
         }
         let title = if req == Request::Tree {
-            "Завершить дерево процессов".into()
+            tr("Завершить дерево процессов").into()
         } else {
             action.label().to_owned()
         };
-        let mut targets = keys
-            .iter()
-            .take(3)
-            .filter_map(|&k| self.snap.process(k))
-            .map(|p| format!("{} ({})", p.identity.name, p.key.pid))
-            .collect::<Vec<_>>()
-            .join(", ");
-        if keys.len() > 3 {
-            targets += &format!(" и ещё {}", keys.len() - 3);
-        }
+        let targets = self.target_names(&keys);
         let note = action_note(&action);
-        let description = format!("Выбрано {} — {targets}\n{note}", keys.len());
+        let description = tasker::local_format!(
+            "Выбрано {} — {targets}\n{note}",
+            "Selected {} — {targets}\n{note}",
+            keys.len()
+        );
         self.dialog = Some(Dialog::Action {
             action,
             keys,
@@ -93,34 +89,56 @@ impl App {
             Dialog::Affinity { keys, selected } => {
                 if selected.is_empty() {
                     self.dialog = Some(Dialog::Affinity { keys, selected });
-                    self.notice("Выберите хотя бы одно ядро", true);
+                    self.notice(tr("Выберите хотя бы одно ядро"), true);
                     return;
                 }
                 (Action::Affinity(selected.into_iter().collect()), keys)
             }
+            Dialog::Change(job) => {
+                let title = job.scope.label();
+                self.submit(Work::Manager(job), title);
+                return;
+            }
             Dialog::Disconnect(conn) => {
-                self.submit(Work::Disconnect(conn), "Закрытие соединения…");
+                self.submit(Work::Disconnect(conn), tr("Закрытие соединения…"));
                 return;
             }
             _ => return,
         };
-        self.submit(Work::Apply(action, keys), "Выполнение команды…");
+        self.submit(Work::Apply(action, keys), tr("Выполнение команды…"));
     }
 }
 
 fn action_note(action: &Action) -> String {
     match action {
-        Action::Nice(n) => format!(
-            "Новое значение nice {n}. Для повышения приоритета могут потребоваться дополнительные права."
+        Action::Nice(n) => tasker::local_format!(
+            "Новое значение nice {n}. Для повышения приоритета могут потребоваться дополнительные права.",
+            "New nice value {n}. Raising priority may require additional permissions."
         ),
         Action::Kill => {
-            "SIGKILL немедленно завершит процесс. Несохранённые данные будут потеряны.".into()
+            tr("SIGKILL немедленно завершит процесс. Несохранённые данные будут потеряны.").into()
         }
         Action::Terminate => {
-            "Будет отправлен SIGTERM. Несохранённые данные могут быть потеряны.".into()
+            tr("Будет отправлен SIGTERM. Несохранённые данные могут быть потеряны.").into()
         }
-        Action::Suspend => "SIGSTOP приостановит выполнение до команды «Продолжить».".into(),
-        Action::Resume => "SIGCONT возобновит выполнение остановленных процессов.".into(),
+        Action::Suspend => tr("SIGSTOP приостановит выполнение до команды «Продолжить».").into(),
+        Action::Resume => tr("SIGCONT возобновит выполнение остановленных процессов.").into(),
         _ => String::new(),
+    }
+}
+
+impl App {
+    fn target_names(&self, keys: &[ProcessKey]) -> String {
+        let mut targets = keys
+            .iter()
+            .take(3)
+            .filter_map(|&k| self.snap.process(k))
+            .map(|p| format!("{} ({})", p.identity.name, p.key.pid))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if keys.len() > 3 {
+            targets += &tasker::local_format!(" и ещё {}", " and {} more", keys.len() - 3);
+        }
+        targets
     }
 }

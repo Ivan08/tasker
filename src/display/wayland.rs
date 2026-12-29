@@ -99,11 +99,12 @@ struct Shell {
 impl State {
     fn new(rt: Runtime, shell: Shell, clipboard: Clipboard) -> Self {
         Self {
+            width: rt.app.initial_size().0,
+            height: rt.app.initial_size().1,
             rt,
             running: true,
             configured: false,
-            width: ui::START_WIDTH,
-            height: ui::START_HEIGHT,
+
             scale: 1.,
 
             shell,

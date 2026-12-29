@@ -1,5 +1,6 @@
 use super::*;
 use linux::Rates;
+use tasker::lang::tr;
 
 #[derive(Clone, Copy)]
 pub(super) struct Metric {
@@ -25,11 +26,11 @@ pub(super) fn metrics(u: Resources) -> [Metric; 6] {
     };
     [
         single("CPU", TaskCpu, Some(u.cpu)),
-        single("Память", TaskRam, Some(u.rss as f64)),
-        pair("Диск", TaskRead, u.io),
-        pair("Сеть TCP", TaskRx, u.tcp),
+        single(tr("Память"), TaskRam, Some(u.rss as f64)),
+        pair(tr("Диск"), TaskRead, u.io),
+        pair(tr("Сеть TCP"), TaskRx, u.tcp),
         single("GPU", TaskGpu, u.gpu),
-        single("Память GPU", TaskVram, u.gpu_memory.map(|n| n as f64)),
+        single(tr("Память GPU"), TaskVram, u.gpu_memory.map(|n| n as f64)),
     ]
 }
 
@@ -71,17 +72,17 @@ impl Metric {
     }
     pub(super) fn tip(self) -> String {
         match self.series {
-            Series::TaskCpu => "Доля общей мощности CPU".into(),
-            Series::TaskRam => "Резидентная память (RSS)".into(),
-            Series::TaskGpu => "Наиболее загруженный движок GPU процесса".into(),
-            Series::TaskVram => "Видеопамять и память встроенных GPU".into(),
+            Series::TaskCpu => tr("Доля общей мощности CPU").into(),
+            Series::TaskRam => tr("Резидентная память (RSS)").into(),
+            Series::TaskGpu => tr("Наиболее загруженный движок GPU процесса").into(),
+            Series::TaskVram => tr("Видеопамять и память встроенных GPU").into(),
             Series::TaskRead => self.directions().map_or_else(
-                || "Нет доступных счётчиков диска".into(),
-                |(a, b)| format!("Чтение {a} · Запись {b}"),
+                || tr("Нет доступных счётчиков диска").into(),
+                |(a, b)| tasker::local_format!("Чтение {a} · Запись {b}", "Read {a} · Write {b}"),
             ),
             _ => self.directions().map_or_else(
-                || "Нет доступных счётчиков TCP".into(),
-                |(a, b)| format!("Приём {a} · Отдача {b}"),
+                || tr("Нет доступных счётчиков TCP").into(),
+                |(a, b)| tasker::local_format!("Приём {a} · Отдача {b}", "Received {a} · Sent {b}"),
             ),
         }
     }

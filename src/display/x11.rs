@@ -25,7 +25,7 @@ struct Session<'a> {
     busy: Option<u32>,
 }
 
-fn initial_size(conn: &RustConnection, screen: &Screen) -> Result<(u16, u16)> {
+fn initial_size(conn: &RustConnection, screen: &Screen, app: &ui::App) -> Result<(u16, u16)> {
     let depth = screen.root_depth;
     if !(depth == 24 || depth == 32)
         || !conn
@@ -39,11 +39,11 @@ fn initial_size(conn: &RustConnection, screen: &Screen) -> Result<(u16, u16)> {
     let w = screen
         .width_in_pixels
         .saturating_sub(60)
-        .clamp(360, ui::START_WIDTH as u16);
-    let h = screen
-        .height_in_pixels
-        .saturating_sub(86)
-        .clamp(240, ui::START_HEIGHT as u16);
+        .clamp(360, app.initial_size().0 as u16);
+    let h = screen.height_in_pixels.saturating_sub(86).clamp(
+        if app.is_mini() { 68 } else { 240 },
+        app.initial_size().1 as u16,
+    );
 
     Ok((w, h))
 }
@@ -51,11 +51,11 @@ pub(super) fn run(mut rt: Runtime, portable: bool) -> Result<()> {
     let (conn, index) = RustConnection::connect(None)?;
     let screen = &conn.setup().roots[index];
 
-    let (w, h) = initial_size(&conn, screen)?;
+    let (w, h) = initial_size(&conn, screen, &rt.app)?;
     rt.resize(w as u32, h as u32, 1.);
     let keys = keyboard(&conn)?;
     super::desktop::register(portable, true);
-    let window = XWindow::new(&conn, screen, w, h)?;
+    let window = XWindow::new(&conn, screen, w, h, &rt.app)?;
     let gc = conn.generate_id()?;
     conn.create_gc(gc, window.id, &CreateGCAux::new().graphics_exposures(0))?;
     let can_share = conn
@@ -81,7 +81,9 @@ pub(super) fn run(mut rt: Runtime, portable: bool) -> Result<()> {
         pending: None,
         busy: None,
     };
-    session.run(&mut rt)
+    session.run(&mut rt)?;
+    rt.app.save();
+    Ok(())
 }
 
 impl Session<'_> {

@@ -84,7 +84,11 @@ impl App {
         if self.page != snap.page {
             return;
         }
-        if self.history.latest.is_none() && snap.system.gpus.is_empty() {
+        if self.history.latest.is_none()
+            && snap.system.gpus.is_empty()
+            && !self.is_mini()
+            && !self.views.prefs.saved_columns
+        {
             self.tasks
                 .columns
                 .retain(|c| !matches!(c, Column::Gpu | Column::GpuMemory));

@@ -1,5 +1,6 @@
 //! Read a single controller-wide NVMe SMART log on explicit request.
 //! No periodic device opens, privilege helpers, vendor-specific or write commands.
+use crate::lang::tr;
 use std::io;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{FileTypeExt, OpenOptionsExt};
@@ -77,13 +78,13 @@ fn controller(name: &str) -> Option<String> {
 
 pub fn read_smart(name: &str) -> io::Result<Smart> {
     let path =
-        controller(name).ok_or_else(|| io::Error::other("Доступно для контроллеров NVMe"))?;
+        controller(name).ok_or_else(|| io::Error::other(tr("Доступно для контроллеров NVMe")))?;
     let file = std::fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(path)?;
     if !file.metadata()?.file_type().is_char_device() {
-        return Err(io::Error::other("Ожидалось устройство NVMe"));
+        return Err(io::Error::other(tr("Ожидалось устройство NVMe")));
     }
     let mut data = [0u8; 512];
     let mut req = LogRequest {
@@ -103,7 +104,10 @@ pub fn read_smart(name: &str) -> io::Result<Smart> {
     match rc {
         0 => Ok(parse(&data)),
         -1 => Err(io::Error::last_os_error()),
-        n => Err(io::Error::other(format!("Статус NVMe 0x{n:x}"))),
+        n => Err(io::Error::other(crate::local_format!(
+            "Статус NVMe 0x{n:x}",
+            "NVMe status 0x{n:x}"
+        ))),
     }
 }
 #[cfg(test)]

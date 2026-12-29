@@ -2,6 +2,7 @@ use super::metrics::Metric;
 use super::*;
 use crate::ui::charts::{Plot, ceiling, top};
 use std::collections::VecDeque;
+use tasker::lang::tr;
 
 struct Card {
     metric: Metric,
@@ -114,7 +115,7 @@ impl Card {
         let two = m.second().and_then(|series| app.history.line(series));
         let mut tip = m.tip();
         if one.is_none() && two.is_none() {
-            c.center(graph, "Нет данных", 12, t.muted);
+            c.center(graph, tr("Нет данных"), 12, t.muted);
         } else {
             let peak = top(one).max(top(two));
             let max = match m.series {
@@ -122,7 +123,7 @@ impl Card {
                 Series::TaskRead | Series::TaskRx => ceiling(peak.max(1024.)),
                 _ => (peak * 1.12).max(1.),
             };
-            let scale = format!("до {}", m.format(max));
+            let scale = tasker::local_format!("до {}", "up to {}", m.format(max));
             self.scale(c, &scale);
             let plot = Plot::new(graph, now, max);
             plot.draw(
@@ -135,7 +136,10 @@ impl Card {
                 if let Some(sample) = self.hover(app, c, plot, (one, two)) {
                     tip = sample;
                 }
-                tip.push_str(&format!("   ·   Шкала {scale}"));
+                tip.push_str(&tasker::local_format!(
+                    "   ·   Шкала {scale}",
+                    "   ·   Scale {scale}"
+                ));
             }
         }
         tip
@@ -169,8 +173,9 @@ impl Card {
                 ..m
             };
             c.marker(graph, x, y, color);
-            Some(format!(
+            Some(tasker::local_format!(
                 "{}   ·   −{:.1} с   ·   {}",
+                "{}   ·   −{:.1} s   ·   {}",
                 m.name,
                 now.saturating_duration_since(p.at).as_secs_f64(),
                 sample.text()

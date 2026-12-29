@@ -1,4 +1,5 @@
 use super::{Connection, Protocol, SocketId};
+use crate::lang::tr;
 use std::io;
 use std::net::IpAddr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -8,9 +9,9 @@ impl Connection {
     /// close a socket by port alone or substitute a signal to its owner.
     pub fn disconnect(&self) -> io::Result<()> {
         if !self.can_disconnect() {
-            return Err(io::Error::other(
+            return Err(io::Error::other(tr(
                 "Нужен открытый TCP-сокет с идентификатором ядра",
-            ));
+            )));
         }
         let req = exact_request(self.id, true);
         exchange(&diag_socket()?, &req, |_| {})
@@ -131,7 +132,7 @@ pub(super) fn exchange(fd: &OwnedFd, req: &[u8], mut row: impl FnMut(&[u8])) -> 
             return Err(e);
         }
         if n < 16 || n as usize > data.len() {
-            return Err(io::Error::other("Неполный ответ INET_DIAG"));
+            return Err(io::Error::other(tr("Неполный ответ INET_DIAG")));
         }
         let buf = &data[..n as usize];
 
@@ -145,7 +146,7 @@ fn response(mut buf: &[u8], single: bool, row: &mut impl FnMut(&[u8])) -> io::Re
     while buf.len() >= 16 {
         let len = u32_ne(buf) as usize;
         if len < 16 || len > buf.len() || u16_ne(&buf[6..]) & 0x10 != 0 {
-            return Err(io::Error::other("Список сокетов изменился"));
+            return Err(io::Error::other(tr("Список сокетов изменился")));
         }
         let payload = &buf[16..len];
         match u16_ne(&buf[4..]) {

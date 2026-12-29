@@ -37,25 +37,26 @@ impl Column {
     ];
 
     // Indexed by discriminant in the same order as ALL.
-    const COLUMNS: [(&str, i32); Self::ALL.len()] = [
-        ("Процесс", 177),      // Name
-        ("PID", 80),           // Pid
-        ("Владелец", 100),     // User
-        ("CPU", 73),           // Cpu
-        ("Память", 95),        // Ram
-        ("GPU", 73),           // Gpu
-        ("Память GPU", 107),   // GpuMemory
-        ("Чтение", 100),       // Read
-        ("Запись", 100),       // Write
-        ("Сеть TCP", 100),     // Tcp
-        ("Состояние", 106),    // State
-        ("Потоки", 84),        // Threads
-        ("PPID", 80),          // Parent
-        ("Nice", 60),          // Nice
-        ("Вирт. память", 120), // Virtual
+    const COLUMNS: [((&str, &str), i32); Self::ALL.len()] = [
+        (("Процесс", "Process"), 177),             // Name
+        (("PID", "PID"), 80),                      // Pid
+        (("Владелец", "Owner"), 100),              // User
+        (("CPU", "CPU"), 73),                      // Cpu
+        (("Память", "Memory"), 95),                // Ram
+        (("GPU", "GPU"), 73),                      // Gpu
+        (("Память GPU", "GPU memory"), 107),       // GpuMemory
+        (("Чтение", "Read"), 100),                 // Read
+        (("Запись", "Write"), 100),                // Write
+        (("Сеть TCP", "TCP network"), 100),        // Tcp
+        (("Состояние", "State"), 106),             // State
+        (("Потоки", "Threads"), 84),               // Threads
+        (("PPID", "PPID"), 80),                    // Parent
+        (("Nice", "Nice"), 60),                    // Nice
+        (("Вирт. память", "Virtual memory"), 120), // Virtual
     ];
     pub fn label(self) -> &'static str {
-        Self::COLUMNS[self as usize].0
+        let (ru, en) = Self::COLUMNS[self as usize].0;
+        crate::lang::select(ru, en)
     }
     pub fn width(self) -> i32 {
         Self::COLUMNS[self as usize].1
@@ -96,21 +97,22 @@ impl SocketColumn {
     ];
 
     // Indexed by discriminant in the same order as ALL.
-    const COLUMNS: [(&str, i32); Self::ALL.len()] = [
-        ("Процесс", 175),         // Process
-        ("PID", 83),              // Pid
-        ("Путь к процессу", 236), // Path
-        ("Протокол", 96),         // Protocol
-        ("Локальный IP", 144),    // Local
-        ("Порт", 69),             // Port
-        ("Удалённый IP", 144),    // Remote
-        ("Порт", 69),             // PeerPort
-        ("Состояние", 136),       // State
-        ("Приём", 101),           // Recv
-        ("Отдача", 101),          // Sent
+    const COLUMNS: [((&str, &str), i32); Self::ALL.len()] = [
+        (("Процесс", "Process"), 175),              // Process
+        (("PID", "PID"), 83),                       // Pid
+        (("Путь к процессу", "Process path"), 236), // Path
+        (("Протокол", "Protocol"), 96),             // Protocol
+        (("Локальный IP", "Local IP"), 144),        // Local
+        (("Порт", "Port"), 69),                     // Port
+        (("Удалённый IP", "Remote IP"), 144),       // Remote
+        (("Порт", "Port"), 69),                     // PeerPort
+        (("Состояние", "State"), 136),              // State
+        (("Приём", "Receive"), 101),                // Recv
+        (("Отдача", "Send"), 101),                  // Sent
     ];
     pub fn label(self) -> &'static str {
-        Self::COLUMNS[self as usize].0
+        let (ru, en) = Self::COLUMNS[self as usize].0;
+        crate::lang::select(ru, en)
     }
     pub fn width(self) -> i32 {
         Self::COLUMNS[self as usize].1

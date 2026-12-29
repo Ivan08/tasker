@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn copy(&mut self, kind: CopyKind) {
@@ -19,14 +20,14 @@ impl App {
             _ => self.task_text(kind),
         };
         if text.is_empty() {
-            self.notice("Нет доступных данных", true);
+            self.notice(tr("Нет доступных данных"), true);
         } else {
             self.out.push(WindowCmd::Copy(text));
-            self.notice("Скопировано в буфер обмена", false);
+            self.notice(tr("Скопировано в буфер обмена"), false);
         }
     }
     pub fn clipboard_failed(&mut self) {
-        self.notice("Буфер обмена недоступен", true);
+        self.notice(tr("Буфер обмена недоступен"), true);
     }
 
     fn system_text(&self) -> String {

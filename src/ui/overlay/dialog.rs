@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn draw_dialog(&mut self, c: &mut Canvas, dialog: &Dialog) {
@@ -8,7 +9,7 @@ impl App {
         match dialog {
             Dialog::Waiting { .. } => c.left(
                 body.with_y(body.y, 30),
-                "Команда выполняется в фоновом потоке",
+                tr("Команда выполняется в фоновом потоке"),
                 13,
                 c.t.muted,
             ),
@@ -20,6 +21,8 @@ impl App {
                 self.inspect_body(c, body, d);
                 self.copy_buttons(c, r);
             }
+            Dialog::Manager(list) => self.manager_panel(c, body, list),
+            Dialog::Change(job) => self.change_prompt(c, r, body, job),
             Dialog::Help => self.help(c, r, body),
             Dialog::Action {
                 description,
@@ -31,27 +34,33 @@ impl App {
             }
             Dialog::Disconnect(conn) => {
                 disconnect(c, body, conn);
-                self.confirm_buttons(c, r, ("Разъединить", true));
+                self.confirm_buttons(c, r, (tr("Разъединить"), true));
             }
             Dialog::Affinity { selected, .. } => {
                 self.affinity(c, body, selected);
-                self.confirm_buttons(c, r, ("Применить", false));
+                self.confirm_buttons(c, r, (tr("Применить"), false));
             }
         }
     }
     fn dialog_bounds<'a>(&self, dialog: &'a Dialog) -> (Rect, &'a str) {
         let (w, h, title) = match dialog {
             Dialog::Waiting { title, .. } => (410, 134, title.as_str()),
-            Dialog::Report { title, lines } => (618, 148 + lines.len() as i32 * 28, title.as_str()),
+            Dialog::Report { title, lines } => (
+                report_width(lines),
+                148 + lines.len() as i32 * 28,
+                title.as_str(),
+            ),
             Dialog::Inspect(d) => (932, 710, d.title.as_str()),
             Dialog::Action { title, .. } => (515, 236, title.as_str()),
-            Dialog::Disconnect(_) => (530, 230, "Разъединить TCP"),
+            Dialog::Disconnect(_) => (530, 230, tr("Разъединить TCP")),
             Dialog::Affinity { .. } => (
                 575,
                 ((self.snap.system.cores.len() as i32 + 7) / 8) * 41 + 191,
-                "Назначить ядра CPU",
+                tr("Назначить ядра CPU"),
             ),
-            Dialog::Help => (600, 557, "Горячие клавиши"),
+            Dialog::Manager(list) => (940, 680, list.scope.label()),
+            Dialog::Change(job) => (580, 246, job.scope.label()),
+            Dialog::Help => (600, 557, tr("Горячие клавиши")),
         };
         let w = w.min(self.size.w - 42);
         let h = h.min(self.size.h - 38);
@@ -80,7 +89,7 @@ impl App {
             c,
             rect(r.right() - 27, r.y + 14, 30, 30),
             Icon::Close,
-            Control::new("Закрыть · Esc", Cmd::Dialog(DialogOp::Cancel)),
+            Control::new(tr("Закрыть · Esc"), Cmd::Dialog(DialogOp::Cancel)),
         );
         c.fill(rect(area.x + 1, r.y + 56, area.w - 2, 1), t.border);
         r
@@ -120,21 +129,21 @@ impl App {
             c,
             rect(r.right() - 248, r.bottom() - 54, 127, 33),
             Control::new(
-                "Скопировать",
+                tr("Скопировать"),
                 Cmd::Control(ControlOp::Copy(CopyKind::Inspect)),
             ),
         );
         self.button(
             c,
             rect(r.right() - 111, r.bottom() - 54, 111, 33),
-            Control::new("Закрыть", Cmd::Dialog(DialogOp::Cancel)).active(true),
+            Control::new(tr("Закрыть"), Cmd::Dialog(DialogOp::Cancel)).active(true),
         );
     }
     fn affinity(&mut self, c: &mut Canvas, body: Rect, selected: &HashSet<u32>) {
         let t = c.t;
         c.left(
             body.with_y(body.y, 30),
-            "Настройка применяется ко всем потокам",
+            tr("Настройка применяется ко всем потокам"),
             13,
             t.label,
         );
@@ -143,9 +152,9 @@ impl App {
             rect(body.right() - 125, body.y, 125, 30),
             Control::new(
                 if selected.len() == self.snap.system.cores.len() {
-                    "Снять все"
+                    tr("Снять все")
                 } else {
-                    "Выбрать все"
+                    tr("Выбрать все")
                 },
                 Cmd::Process(ProcessOp::AllCpus),
             ),
@@ -191,19 +200,23 @@ impl App {
     fn help(&mut self, c: &mut Canvas, r: Rect, body: Rect) {
         let t = c.t;
         let shortcuts = [
-            ("Переключить вкладку", "Ctrl+1 / 2 / 3"),
-            ("Следующая или предыдущая", "Ctrl+Tab / Ctrl+Shift+Tab"),
-            ("Поиск, несколько значений через |", "Ctrl+F"),
-            ("Пауза и продолжение", "Пробел"),
-            ("Обновить сейчас", "F5"),
-            ("Сведения или переход к процессу", "Enter"),
-            ("Выбрать несколько процессов", "Ctrl / Shift + щелчок"),
-            ("Выбрать все строки", "Ctrl+A"),
-            ("Скопировать", "Ctrl+C"),
-            ("Завершить или разъединить", "Delete"),
-            ("Масштаб интерфейса", "Ctrl+− / + / 0"),
-            ("Снять выделение или закрыть", "Esc"),
-            ("Выйти", "Ctrl+Q"),
+            (tr("Переключить вкладку"), "Ctrl+1 / 2 / 3"),
+            (tr("Следующая или предыдущая"), "Ctrl+Tab / Ctrl+Shift+Tab"),
+            (tr("Поиск, несколько значений через |"), "Ctrl+F"),
+            ("cpu:>50   ram:>1G", "user:root   state:zombie"),
+            (tr("Пауза и продолжение"), tr("Пробел")),
+            (tr("Обновить сейчас"), "F5"),
+            (tr("Сведения или переход к процессу"), "Enter"),
+            (
+                tr("Выбрать несколько процессов"),
+                tr("Ctrl / Shift + щелчок"),
+            ),
+            (tr("Выбрать все строки"), "Ctrl+A"),
+            (tr("Скопировать"), "Ctrl+C"),
+            (tr("Завершить или разъединить"), "Delete"),
+            (tr("Масштаб интерфейса"), "Ctrl+− / + / 0"),
+            (tr("Снять выделение или закрыть"), "Esc"),
+            (tr("Выйти"), "Ctrl+Q"),
         ];
         let step = (body.h / shortcuts.len() as i32).max(23);
         for (idx, (action, hotkey)) in shortcuts.into_iter().enumerate() {
@@ -220,14 +233,14 @@ impl App {
         self.button(
             c,
             rect(r.right() - 110, r.bottom() - 55, 110, 33),
-            Control::new("Закрыть", Cmd::Dialog(DialogOp::Cancel)).active(true),
+            Control::new(tr("Закрыть"), Cmd::Dialog(DialogOp::Cancel)).active(true),
         );
     }
     fn confirm_buttons(&mut self, c: &mut Canvas, r: Rect, (button, destructive): (&str, bool)) {
         self.button(
             c,
             rect(r.right() - 258, r.bottom() - 53, 102, 34),
-            Control::new("Отмена", Cmd::Dialog(DialogOp::Cancel)),
+            Control::new(tr("Отмена"), Cmd::Dialog(DialogOp::Cancel)),
         );
         let b = rect(r.right() - 145, r.bottom() - 53, 145, 34);
         if destructive {
@@ -244,17 +257,43 @@ impl App {
 
 fn action_button(action: &Action) -> (&'static str, bool) {
     match action {
-        Action::Kill | Action::Terminate => ("Завершить", true),
-        Action::Suspend => ("Приостановить", true),
-        Action::Resume => ("Продолжить", false),
-        _ => ("Применить", false),
+        Action::Kill | Action::Terminate => (tr("Завершить"), true),
+        Action::Suspend => (tr("Приостановить"), true),
+        Action::Resume => (tr("Продолжить"), false),
+        _ => (tr("Применить"), false),
     }
 }
 fn disconnect(c: &mut Canvas, body: Rect, conn: &Connection) {
     let t = c.t;
-    let text = format!(
+    let text = tasker::local_format!(
         "{}    →    {}\nБудет закрыто только это соединение. Требуется право CAP_NET_ADMIN. Приложение может подключиться заново.",
-        conn.id.local, conn.id.remote
+        "{}    →    {}\nOnly this connection will close. Requires CAP_NET_ADMIN. The application may reconnect.",
+        conn.id.local,
+        conn.id.remote
     );
     c.wrap(body, &text, 14, t.label);
+}
+
+impl App {
+    fn change_prompt(
+        &mut self,
+        c: &mut Canvas,
+        r: Rect,
+        body: Rect,
+        job: &crate::manager::Request,
+    ) {
+        if let Some((action, id)) = &job.change {
+            c.wrap(body, &format!("{} · {id} ?", action.label()), 14, c.t.label);
+            self.confirm_buttons(c, r, (action.label(), true));
+        }
+    }
+}
+
+fn report_width(lines: &[String]) -> i32 {
+    let longest = lines
+        .iter()
+        .map(|line| line.chars().count())
+        .max()
+        .unwrap_or_default();
+    (longest.min(112) as i32 * 8 + 70).clamp(618, 960)
 }

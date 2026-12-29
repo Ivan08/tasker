@@ -1,4 +1,5 @@
 use super::{Connection, Protocol, SocketId, SocketState, netlink::*};
+use crate::lang::tr;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
@@ -138,7 +139,7 @@ pub(super) fn exact_rows(ids: impl Iterator<Item = SocketId>) -> io::Result<Vec<
             found = parse_diag(row, Protocol::Tcp).filter(|c| c.id == id)
         })?;
         let Some(c) = found else {
-            return Err(io::Error::other("Сокет изменился"));
+            return Err(io::Error::other(tr("Сокет изменился")));
         };
         rows.push(c);
     }

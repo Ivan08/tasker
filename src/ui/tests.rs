@@ -9,6 +9,7 @@ mod controls;
 mod devices;
 mod focus;
 mod inspector;
+mod management;
 mod selection;
 mod snapshots;
 

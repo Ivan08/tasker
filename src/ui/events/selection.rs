@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn select_task(&mut self, idx: usize, mods: Mods) {
@@ -57,7 +58,7 @@ impl App {
             return;
         }
         let Some(target) = self.snap.process(key) else {
-            self.notice("Процесс уже завершён", true);
+            self.notice(tr("Процесс уже завершён"), true);
             return;
         };
         if target.identity.kernel {

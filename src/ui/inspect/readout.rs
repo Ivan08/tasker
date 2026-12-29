@@ -26,7 +26,11 @@ impl App {
             Cmd::Nothing
         };
         let tip = if link {
-            format!("{}   ·   Открыть подключения", m.tip())
+            tasker::local_format!(
+                "{}   ·   Открыть подключения",
+                "{}   ·   Open connections",
+                m.tip()
+            )
         } else {
             m.tip()
         };

@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn navigation(&mut self, c: &mut Canvas, r: Rect) {
@@ -22,7 +23,7 @@ impl App {
 
     fn page_tabs(&mut self, c: &mut Canvas, r: Rect, compact: bool) -> i32 {
         let mut x = r.x + 2;
-        for (idx, (page, title, icon)) in PAGE_NAMES.into_iter().enumerate() {
+        for (idx, (page, title, icon)) in page_names().into_iter().enumerate() {
             let active = self.page == page;
             let label = if !compact || active { title } else { "" };
             let w = if label.is_empty() {
@@ -84,7 +85,7 @@ impl App {
             rect(right, r.mid() - 16, 34, 32),
             Icon::Details,
             Control::new(
-                "Сведения о системе или процессе",
+                tr("Сведения о системе или процессе"),
                 Cmd::Task(TaskOp::Details),
             )
             .active(details),
@@ -95,7 +96,7 @@ impl App {
             rect(right, r.mid() - 16, 34, 32),
             Icon::Columns,
             Control::new(
-                "Выбрать столбцы",
+                tr("Выбрать столбцы"),
                 Cmd::Window(WindowOp::Menu(MenuKind::Columns)),
             ),
         );
@@ -104,7 +105,8 @@ impl App {
             c,
             rect(right, r.mid() - 16, 34, 32),
             Icon::User,
-            Control::new("Только мои процессы", Cmd::Table(TableOp::Mine)).active(self.tasks.mine),
+            Control::new(tr("Только мои процессы"), Cmd::Table(TableOp::Mine))
+                .active(self.tasks.mine),
         );
         right -= 12;
         self.task_modes(c, r, right)
@@ -120,7 +122,7 @@ impl App {
                     if self.tasks.map_cpu {
                         "CPU"
                     } else {
-                        "Память"
+                        tr("Память")
                     },
                     Cmd::Task(TaskOp::MapCpu),
                 )
@@ -128,11 +130,11 @@ impl App {
             );
         }
         let modes = [
-            (View::List, Icon::List, "Список"),
-            (View::Apps, Icon::Grid, "Приложения"),
-            (View::Tree, Icon::Tree, "Дерево"),
-            (View::Map, Icon::Map, "Распределение"),
-            (View::Users, Icon::Users, "Группировать по владельцу"),
+            (View::List, Icon::List, tr("Список")),
+            (View::Apps, Icon::Grid, tr("Приложения")),
+            (View::Tree, Icon::Tree, tr("Дерево")),
+            (View::Map, Icon::Map, tr("Распределение")),
+            (View::Users, Icon::Users, tr("Группировать по владельцу")),
         ];
         let width = modes.len() as i32 * 35 + 4;
         right -= width;
@@ -155,7 +157,7 @@ impl App {
             rect(right, r.mid() - 16, 34, 32),
             Icon::Folder,
             Control::new(
-                "Путь к процессу, который держит порт",
+                tr("Путь к процессу, который держит порт"),
                 Cmd::Socket(SocketOp::SocketPath),
             )
             .active(self.net.show_path),
@@ -165,7 +167,8 @@ impl App {
             c,
             rect(right, r.mid() - 16, 34, 32),
             Icon::User,
-            Control::new("Только мои подключения", Cmd::Table(TableOp::Mine)).active(self.net.mine),
+            Control::new(tr("Только мои подключения"), Cmd::Table(TableOp::Mine))
+                .active(self.net.mine),
         );
         right -= 40;
         self.tool(
@@ -173,7 +176,7 @@ impl App {
             rect(right, r.mid() - 16, 34, 32),
             Icon::Grid,
             Control::new(
-                "Группировать по приложению",
+                tr("Группировать по приложению"),
                 Cmd::Socket(SocketOp::GroupSockets),
             )
             .active(self.net.grouped),
@@ -213,9 +216,9 @@ impl App {
                 rect(right + 6, r.mid() - 16, 128, 32),
                 Control::new(
                     if self.views.all_charts {
-                        "К устройству"
+                        tr("К устройству")
                     } else {
-                        "Все графики"
+                        tr("Все графики")
                     },
                     Cmd::Plot(PlotOp::AllCharts),
                 )
@@ -227,7 +230,7 @@ impl App {
                 c,
                 rect(right + 4, r.mid() - 16, 34, 32),
                 Icon::Grid,
-                Control::new("Все графики", Cmd::Plot(PlotOp::AllCharts)),
+                Control::new(tr("Все графики"), Cmd::Plot(PlotOp::AllCharts)),
             );
         }
         right
@@ -256,7 +259,10 @@ impl App {
                 c,
                 rect(right, r.mid() - 16, 36, 32),
                 Icon::List,
-                Control::new("Устройства", Cmd::Window(WindowOp::Menu(MenuKind::Device))),
+                Control::new(
+                    tr("Устройства"),
+                    Cmd::Window(WindowOp::Menu(MenuKind::Device)),
+                ),
             );
         }
         right
@@ -268,14 +274,14 @@ impl App {
                 c,
                 rect(right + 4, r.mid() - 16, 34, 32),
                 Icon::Activity,
-                Control::new("Показывать время ядра ОС", Cmd::Plot(PlotOp::Kernel))
+                Control::new(tr("Показывать время ядра ОС"), Cmd::Plot(PlotOp::Kernel))
                     .active(self.views.kernel),
             );
         }
         for (view, label, width) in [
-            (CpuView::Sensors, "Датчики", 94),
-            (CpuView::Cores, "По ядрам", 99),
-            (CpuView::Overview, "Обзор", 81),
+            (CpuView::Sensors, tr("Датчики"), 94),
+            (CpuView::Cores, tr("По ядрам"), 99),
+            (CpuView::Overview, tr("Обзор"), 81),
         ] {
             right -= width;
             self.button(
@@ -289,9 +295,9 @@ impl App {
     }
     fn gpu_modes(&mut self, c: &mut Canvas, r: Rect, mut right: i32) -> i32 {
         for (view, label, width) in [
-            (GpuView::Processes, "Процессы", 105),
-            (GpuView::Sensors, "Датчики", 95),
-            (GpuView::Overview, "Обзор", 83),
+            (GpuView::Processes, tr("Процессы"), 105),
+            (GpuView::Sensors, tr("Датчики"), 95),
+            (GpuView::Overview, tr("Обзор"), 83),
         ] {
             right -= width;
             self.button(

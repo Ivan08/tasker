@@ -6,7 +6,7 @@
 
 [![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Download Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Releases](https://github.com/Ivan08/tasker/releases) · [Tests and benchmarks](docs/quality.en.md)
 
-Find the process using your CPU or GPU, watch device usage change over time and see which program owns a port. Tasker ships as **one 4.11 MiB executable for Linux x86‑64**. It supports Wayland, X11 and a terminal snapshot. The application interface is currently in Russian.
+Find the process using your CPU or GPU, watch device usage change over time and see which program owns a port. Tasker ships as **one 4.11 MiB executable for Linux x86‑64**. It supports Wayland, X11 and a terminal snapshot. Version 0.2.2 has a Russian interface. Builds from main also support English.
 
 ![Overview with CPU, memory, GPU, disk and network charts](docs/overview.png)
 
@@ -25,7 +25,7 @@ chmod +x tasker &&
 
 Tasker tries Wayland first, then X11. For an SSH session or a machine without a display, run `./tasker --snapshot`. It takes two samples to calculate rates. Run `./tasker --portable` to avoid writing an icon and desktop entry to your profile.
 
-The font, renderer, keyboard handling, display protocol clients and musl are built in. The target machine needs no Rust, GTK, Qt, Xlib or Wayland client library installation. Your desktop session provides the display server. Tasker reads `/proc`, `/sys`, netlink and the available driver interfaces. It runs no helper commands and never requests elevated privileges.
+The font, renderer, keyboard handling, display protocol clients and musl are built in. The target machine needs no Rust, GTK, Qt, Xlib or Wayland client library installation. Your desktop session provides the display server. Tasker reads `/proc`, `/sys`, netlink and the available driver interfaces. Monitoring needs no external commands. Tasker never requests elevated privileges.
 
 ## Processes · Процессы
 
@@ -99,9 +99,21 @@ If netlink is restricted, Tasker falls back to `/proc/net` with fewer metrics. C
 | Zoom out, in or reset | `Ctrl+−`, `Ctrl++`, `Ctrl+0` |
 | Help, close dialog or clear search, quit | `F1`, `Esc`, `Ctrl+Q` |
 
-Click the logo, title or empty title bar space to maximize or restore the window. Drag to move it. Theme, column and pin choices last for the current session.
+Click the logo, title or empty title bar space to maximize or restore the window. Drag to move it. Pins last for the current session.
+
+
+### New in builds from main
+
+Use **⋯** to switch languages, choose a light or dark theme and select one of four color schemes. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
+
+- **Process search** supports `cpu:>50`, `ram:>1G`, `user:root` and `state:zombie`. Spaces combine conditions and `|` separates alternatives. CPU is a percentage of system capacity. RAM is RSS with binary K, M, G and T suffixes.
+- **Startup** lists XDG autostart entries. Disable or restore an entry for your next login without editing system files.
+- **System services and user services** list loaded systemd services. Type to filter, confirm start, stop or restart, and press F5 to refresh after dispatch. Errors shows up to 60 recent errors. These features use `/usr/bin/systemctl` and `/usr/bin/journalctl` with your current permissions.
+- **Mini monitor** opens a separate CPU, RAM, GPU and network window. Press Esc to close. It prefers X11 or XWayland for always-on-top support. With `--mini --backend wayland`, use the desktop’s window rules.
 
 ```sh
+./tasker --mini
+./tasker --lang en --palette 1
 ./tasker --page performance --interval 500
 ./tasker --page connections --light --scale 1.25
 ./tasker --backend x11 --portable

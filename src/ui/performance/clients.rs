@@ -1,5 +1,6 @@
 use super::*;
 use linux::{Gpu, GpuUsage};
+use tasker::lang::tr;
 type Client = (ProcessKey, GpuUsage);
 
 struct Columns {
@@ -50,9 +51,9 @@ impl App {
 
         let clients = self.gpu_clients(g);
         let caption = if g.driver == "nvidia" {
-            "Загрузка по выборкам драйвера · Память без дубликатов"
+            tr("Загрузка по выборкам драйвера · Память без дубликатов")
         } else {
-            "Доступные клиенты DRM · Общие буферы могут учитываться у нескольких процессов"
+            tr("Доступные клиенты DRM · Общие буферы могут учитываться у нескольких процессов")
         };
         let top = area.with_y(area.y, 29);
         c.left(top, caption, 12, t.muted);
@@ -66,7 +67,12 @@ impl App {
     fn client_list(&mut self, c: &mut Canvas, body: Rect, columns: &Columns, clients: Vec<Client>) {
         let t = c.t;
         if clients.is_empty() {
-            c.center(body, "Нет доступных показаний по процессам", 14, t.muted);
+            c.center(
+                body,
+                tr("Нет доступных показаний по процессам"),
+                14,
+                t.muted,
+            );
             return;
         }
         let step = 42;
@@ -117,14 +123,14 @@ impl App {
             mem,
         } = *columns;
         let t = c.t;
-        c.strong(name, "Процесс", 13, t.label);
+        c.strong(name, tr("Процесс"), 13, t.label);
         c.right(pid, "PID", 12, t.label);
         for (b, label, active) in [
-            (gpu, "Загрузка GPU", self.views.gpu_by_load),
-            (mem, "Память GPU", !self.views.gpu_by_load),
+            (gpu, tr("Загрузка GPU"), self.views.gpu_by_load),
+            (mem, tr("Память GPU"), !self.views.gpu_by_load),
         ] {
             if !active {
-                self.hit(b, Cmd::Plot(PlotOp::GpuSort), "Сортировать по убыванию");
+                self.hit(b, Cmd::Plot(PlotOp::GpuSort), tr("Сортировать по убыванию"));
             }
             let label = if active {
                 format!("{label}  ↓")
@@ -163,7 +169,11 @@ impl App {
         self.hits.push(Hit {
             rect: r,
             cmd: Cmd::Dialog(DialogOp::JumpProcess(key)),
-            tip: format!("Открыть {} во вкладке процессов", p.identity.name),
+            tip: tasker::local_format!(
+                "Открыть {} во вкладке процессов",
+                "Open {} in Processes",
+                p.identity.name
+            ),
         });
     }
 }

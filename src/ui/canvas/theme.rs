@@ -31,6 +31,20 @@ impl Theme {
     pub fn new(light: bool) -> Self {
         if light { Self::LIGHT } else { Self::DARK }
     }
+    pub fn palette(mut self, index: usize) -> Self {
+        let (dark, light) = match index {
+            1 => (0x55dfbf, 0x007363),
+            2 => (0xce9bff, 0x7842bf),
+            3 => (0xffb763, 0xa44b06),
+            _ => return self,
+        };
+        self.accent = if self.light { light } else { dark };
+        self.blue = self.accent;
+        self.active = mix(self.surface, self.accent, 0.2);
+        self.bg = mix(self.bg, self.accent, 0.06);
+        self.hover = mix(self.surface, self.accent, 0.11);
+        self
+    }
     const LIGHT: Self = Self {
         light: true,
         bg: 0xf0f3f8,

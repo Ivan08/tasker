@@ -5,7 +5,7 @@ use x11rb::{
 };
 x11rb::atom_manager! {
     pub(super) Atoms: AtomsCookie {
-        WM_PROTOCOLS, WM_DELETE_WINDOW, WM_CHANGE_STATE, _NET_WM_NAME,
+        WM_PROTOCOLS, WM_DELETE_WINDOW, WM_CHANGE_STATE, _NET_WM_STATE_ABOVE, _NET_WM_NAME,
         UTF8_STRING, _MOTIF_WM_HINTS, _NET_WM_PID, _NET_WM_ICON,
         _NET_WM_MOVERESIZE, _NET_WM_STATE, _NET_WM_STATE_MAXIMIZED_VERT,
         _NET_WM_STATE_MAXIMIZED_HORZ, CLIPBOARD, TARGETS, TASKER_PASTE,
@@ -23,13 +23,28 @@ pub(super) struct XWindow {
 }
 
 impl XWindow {
-    pub fn new(conn: &RustConnection, screen: &Screen, w: u16, h: u16) -> Result<Self> {
+    pub fn new(
+        conn: &RustConnection,
+        screen: &Screen,
+        w: u16,
+        h: u16,
+        app: &ui::App,
+    ) -> Result<Self> {
         let id = conn.generate_id()?;
         let root = screen.root;
         let a = Atoms::new(conn)?.reply()?;
         create(conn, screen, id, (w, h))?;
         identity(conn, id, &a)?;
-        hints(conn, id, &a)?;
+        hints(conn, id, &a, app.minimum())?;
+        if app.is_mini() {
+            conn.change_property32(
+                PropMode::REPLACE,
+                id,
+                a._NET_WM_STATE,
+                AtomEnum::ATOM,
+                &[a._NET_WM_STATE_ABOVE],
+            )?;
+        }
         let cursors = cursors(conn)?;
         conn.map_window(id)?;
         Ok(Self {
@@ -96,7 +111,7 @@ fn identity(conn: &RustConnection, id: Window, a: &Atoms) -> Result<()> {
         id,
         a._NET_WM_NAME,
         a.UTF8_STRING,
-        "Tasker — Диспетчер задач".as_bytes(),
+        format!("Tasker — {}", tasker::lang::tr("Диспетчер задач")).as_bytes(),
     )?;
     conn.change_property32(
         PropMode::REPLACE,
@@ -115,7 +130,7 @@ fn identity(conn: &RustConnection, id: Window, a: &Atoms) -> Result<()> {
 
     Ok(())
 }
-fn hints(conn: &RustConnection, id: Window, a: &Atoms) -> Result<()> {
+fn hints(conn: &RustConnection, id: Window, a: &Atoms, min: (i32, i32)) -> Result<()> {
     conn.change_property32(
         PropMode::REPLACE,
         id,
@@ -125,8 +140,8 @@ fn hints(conn: &RustConnection, id: Window, a: &Atoms) -> Result<()> {
     )?;
     let mut hints = [0; 18];
     hints[0] = 16;
-    hints[5] = ui::MIN_WIDTH as u32;
-    hints[6] = ui::MIN_HEIGHT as u32;
+    hints[5] = min.0 as u32;
+    hints[6] = min.1 as u32;
     conn.change_property32(
         PropMode::REPLACE,
         id,

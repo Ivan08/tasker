@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 pub(super) struct DeviceChart<'a> {
     info: &'a Info,
@@ -99,7 +100,7 @@ impl<'a> DeviceChart<'a> {
         }
         c.right(
             legend.with_x(x, (legend.right() - x).max(0)),
-            &format!("Последние {seconds:.0} с"),
+            &tasker::local_format!("Последние {seconds:.0} с", "Last {seconds:.0} s"),
             12,
             t.muted,
         );
@@ -119,7 +120,11 @@ impl<'a> DeviceChart<'a> {
             && (app.input.pointer.0 - x).abs() <= (r.w * app.interval as i32 / 60000).max(10)
         {
             let diff = now.saturating_duration_since(p.at).as_secs_f64();
-            let text = format!("−{diff:.1} с     {}", info.unit.display(p.value));
+            let text = tasker::local_format!(
+                "−{diff:.1} с     {}",
+                "−{diff:.1} s     {}",
+                info.unit.display(p.value)
+            );
             let w = c.measure(&text, 13, true) + 22;
             c.marker(r, x, y, if one.is_some() { info.color } else { secondary });
             let bx = if x + w + 16 > r.right() {
@@ -137,10 +142,10 @@ impl<'a> DeviceChart<'a> {
 
 fn short_name(name: &str) -> &str {
     match name {
-        "Самый загруженный движок" => "Макс.",
-        "Вне энергосбережения RC6" => "Вне RC6",
-        "Макс. по DRM" => "DRM",
-        "Занято VRAM" => "VRAM",
+        "Самый загруженный движок" | "Busiest engine" => tr("Макс."),
+        "Вне энергосбережения RC6" | "Outside RC6 power saving" => tr("Вне RC6"),
+        "Макс. по DRM" | "DRM max" => "DRM",
+        "Занято VRAM" | "VRAM used" => "VRAM",
         other => other,
     }
 }

@@ -1,5 +1,6 @@
 use super::*;
 use std::borrow::Cow;
+use tasker::lang::tr;
 
 struct Summary<'a> {
     icon: Icon,
@@ -61,7 +62,7 @@ impl App {
             let hot = self.hit(
                 r,
                 Cmd::Plot(PlotOp::Device(key.clone())),
-                "Открыть на вкладке «Производительность»",
+                tr("Открыть на вкладке «Производительность»"),
             );
             if hot {
                 c.round(r.inset(3, 3), 8, mix(t.surface, t.hover, 0.65));
@@ -83,12 +84,12 @@ impl App {
             Device::Disk(_) => self.rate_tile(
                 Series::Disk,
                 s.disk_rates(),
-                (Icon::Disk, "Диски", t.orange),
+                (Icon::Disk, tr("Диски"), t.orange),
             ),
             Device::Network(_) => self.rate_tile(
                 Series::Network,
                 s.net_rates(),
-                (Icon::Network, "Сеть", t.green),
+                (Icon::Network, tr("Сеть"), t.green),
             ),
             Device::Gpu(id) => {
                 let g = s.gpus.iter().find(|g| &g.name == id)?;
@@ -106,7 +107,7 @@ impl App {
         }
         Summary {
             icon: Icon::Cpu,
-            label: "Процессор".into(),
+            label: tr("Процессор").into(),
             color: t.blue,
             value: format!("{:.1}", s.cpu.usage),
             unit: "%".into(),
@@ -119,11 +120,11 @@ impl App {
         let m = &self.snap.system.memory;
         Summary {
             icon: Icon::Memory,
-            label: "Память".into(),
+            label: tr("Память").into(),
             color: t.violet,
             value: format!("{:.1}", m.percent()),
             unit: "%".into(),
-            sub: format!("{} из {}", bytes(m.used()), bytes(m.total)),
+            sub: tasker::local_format!("{} из {}", "{} of {}", bytes(m.used()), bytes(m.total)),
             line: self.history.line(Series::Memory),
             max: m.total as f64,
         }
@@ -146,7 +147,7 @@ impl App {
             label: label.into(),
             color,
             value,
-            unit: format!("{unit}/с").into(),
+            unit: tasker::local_format!("{unit}/с", "{unit}/s").into(),
             sub,
             line,
             max: ceiling(top(line)),
@@ -165,7 +166,7 @@ impl App {
         let value = g.activity().map_or_else(
             || {
                 if g.sleeping {
-                    "Сон".into()
+                    tr("Сон").into()
                 } else {
                     NA.into()
                 }
@@ -190,7 +191,7 @@ impl App {
 }
 fn gpu_details(g: &linux::Gpu) -> String {
     if g.outside_rc6 {
-        "Вне режима RC6".into()
+        tr("Вне режима RC6").into()
     } else if let Some(used) = g.vram_used {
         let mut text = format!("{} VRAM", bytes(used));
         if g.temp.is_some() {

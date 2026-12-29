@@ -90,6 +90,7 @@ impl App {
     }
     pub fn release(&mut self) {
         if self.input.title_press.take().is_some()
+            && !self.is_mini()
             && self
                 .hovered()
                 .is_some_and(|i| self.hits[i].cmd == Cmd::Window(WindowOp::Drag))

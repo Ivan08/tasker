@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(in crate::ui) fn open_menu(&mut self, kind: MenuKind, x: i32, y: i32) {
@@ -26,7 +27,7 @@ impl App {
             Priority => (247, self.priority_menu()),
             Socket => (264, self.socket_menu()),
             Copy => (247, copy_items()),
-            Columns | View => self.task_settings(kind),
+            Columns | View | Palette => self.task_settings(kind),
             Protocol | State => (247, self.socket_filters(kind)),
             Device => (247, self.device_menu()),
         }
@@ -37,20 +38,22 @@ impl App {
             .into_iter()
             .map(|n| {
                 Item::new(
-                    format!("Каждые {}", layout::interval(n)),
+                    tasker::local_format!("Каждые {}", "Every {}", layout::interval(n)),
                     Cmd::Control(ControlOp::Interval(n)),
                 )
                 .checked(self.interval == n)
             })
             .collect();
         out.push(Item::sep());
-        out.push(Item::new("Обновить    F5", Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh));
+        out.push(
+            Item::new(tr("Обновить    F5"), Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh),
+        );
         out.push(
             Item::new(
                 if self.paused {
-                    "Продолжить"
+                    tr("Продолжить")
                 } else {
-                    "Пауза"
+                    tr("Пауза")
                 },
                 Cmd::Control(ControlOp::Pause),
             )
@@ -60,33 +63,32 @@ impl App {
     }
 
     fn options_menu(&self) -> (i32, Vec<Item>) {
-        let mut width = 247;
         let mut out = vec![
-            Item::new("Обновить    F5", Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh),
+            Item::new(tr("Обновить    F5"), Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh),
             Item::new(
                 if self.light {
-                    "Тёмная тема"
+                    tr("Тёмная тема")
                 } else {
-                    "Светлая тема"
+                    tr("Светлая тема")
                 },
                 Cmd::Window(WindowOp::Light),
             )
             .icon(if self.light { Icon::Moon } else { Icon::Sun }),
         ];
+        self.more_options(&mut out);
         if self.page != Page::Performance {
-            width = 297;
             out.push(
-                Item::new("Фиксировать при наведении", Cmd::Table(TableOp::Freeze))
+                Item::new(tr("Фиксировать при наведении"), Cmd::Table(TableOp::Freeze))
                     .checked(self.views.pause_sort),
             );
         }
         if self.page == Page::Connections {
             out.push(
-                Item::new("Путь к процессу", Cmd::Socket(SocketOp::SocketPath))
+                Item::new(tr("Путь к процессу"), Cmd::Socket(SocketOp::SocketPath))
                     .checked(self.net.show_path),
             );
             out.push(
-                Item::new("Только с владельцем", Cmd::Table(TableOp::HideSystem))
+                Item::new(tr("Только с владельцем"), Cmd::Table(TableOp::HideSystem))
                     .checked(self.net.owned),
             );
         }
@@ -95,42 +97,53 @@ impl App {
         }
         out.push(Item::sep());
         out.push(
-            Item::new("Горячие клавиши   F1", Cmd::Window(WindowOp::Help)).icon(Icon::Keyboard),
+            Item::new(tr("Горячие клавиши   F1"), Cmd::Window(WindowOp::Help)).icon(Icon::Keyboard),
         );
-        (width, out)
+        (297, out)
     }
     fn process_options(&self, out: &mut Vec<Item>) {
         out.push(
-            Item::new("Скрыть потоки ядра", Cmd::Table(TableOp::HideSystem))
+            Item::new(tr("Скрыть потоки ядра"), Cmd::Table(TableOp::HideSystem))
                 .checked(self.tasks.hide_kernel),
         );
         out.push(
-            Item::new("Сводка с графиками", Cmd::Table(TableOp::ToggleOverview))
-                .checked(self.views.overview),
+            Item::new(
+                tr("Сводка с графиками"),
+                Cmd::Table(TableOp::ToggleOverview),
+            )
+            .checked(self.views.overview),
         );
         out.push(
             Item::new(
-                "Столбцы процессов",
+                tr("Столбцы процессов"),
                 Cmd::Window(WindowOp::Menu(MenuKind::Columns)),
             )
             .icon(Icon::Columns),
         );
         out.push(
-            Item::new("Вид процессов", Cmd::Window(WindowOp::Menu(MenuKind::View)))
-                .icon(Icon::Grid),
+            Item::new(
+                tr("Вид процессов"),
+                Cmd::Window(WindowOp::Menu(MenuKind::View)),
+            )
+            .icon(Icon::Grid),
         );
     }
 
     fn task_settings(&self, kind: MenuKind) -> (i32, Vec<Item>) {
+        if kind == MenuKind::Palette {
+            return (210, self.colors());
+        }
         if kind == MenuKind::View {
             return (
                 247,
                 vec![
-                    Item::new("Список", Cmd::Task(TaskOp::View(View::List))).icon(Icon::List),
-                    Item::new("Приложения", Cmd::Task(TaskOp::View(View::Apps))).icon(Icon::Grid),
-                    Item::new("Дерево", Cmd::Task(TaskOp::View(View::Tree))).icon(Icon::Tree),
-                    Item::new("Распределение", Cmd::Task(TaskOp::View(View::Map))).icon(Icon::Map),
-                    Item::new("Пользователи", Cmd::Task(TaskOp::View(View::Users)))
+                    Item::new(tr("Список"), Cmd::Task(TaskOp::View(View::List))).icon(Icon::List),
+                    Item::new(tr("Приложения"), Cmd::Task(TaskOp::View(View::Apps)))
+                        .icon(Icon::Grid),
+                    Item::new(tr("Дерево"), Cmd::Task(TaskOp::View(View::Tree))).icon(Icon::Tree),
+                    Item::new(tr("Распределение"), Cmd::Task(TaskOp::View(View::Map)))
+                        .icon(Icon::Map),
+                    Item::new(tr("Пользователи"), Cmd::Task(TaskOp::View(View::Users)))
                         .icon(Icon::Users),
                 ],
             );
@@ -178,14 +191,62 @@ impl App {
 fn copy_items() -> Vec<Item> {
     vec![
         Item::new(
-            "Строки    Ctrl+C",
+            tr("Строки    Ctrl+C"),
             Cmd::Control(ControlOp::Copy(CopyKind::Rows)),
         ),
-        Item::new("Имя", Cmd::Control(ControlOp::Copy(CopyKind::Name))),
+        Item::new(tr("Имя"), Cmd::Control(ControlOp::Copy(CopyKind::Name))),
         Item::new("PID", Cmd::Control(ControlOp::Copy(CopyKind::Pid))),
         Item::new(
-            "Путь к файлу",
+            tr("Путь к файлу"),
             Cmd::Control(ControlOp::Copy(CopyKind::Path)),
         ),
     ]
+}
+
+impl App {
+    fn more_options(&self, out: &mut Vec<Item>) {
+        out.extend([
+            Item::new(
+                tr("Цветовая схема"),
+                Cmd::Window(WindowOp::Menu(MenuKind::Palette)),
+            ),
+            Item::new(
+                if tasker::lang::english() {
+                    "Language · Русский"
+                } else {
+                    "Язык · English"
+                },
+                Cmd::Window(WindowOp::Extra(ExtraOp::Language)),
+            ),
+            Item::new(
+                tr("Мини-монитор"),
+                Cmd::Window(WindowOp::Extra(ExtraOp::Mini)),
+            ),
+        ]);
+        use crate::manager::Scope;
+        for scope in [Scope::Startup, Scope::System, Scope::User] {
+            out.push(Item::new(
+                scope.label(),
+                Cmd::Window(WindowOp::Extra(ExtraOp::Manage(scope))),
+            ));
+        }
+    }
+}
+
+impl App {
+    fn colors(&self) -> Vec<Item> {
+        [
+            "Цвет · Синий",
+            "Цвет · Мята",
+            "Цвет · Сирень",
+            "Цвет · Янтарь",
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(i, name)| {
+            Item::new(tr(name), Cmd::Window(WindowOp::Extra(ExtraOp::Palette(i))))
+                .checked(self.views.prefs.palette == i)
+        })
+        .collect()
+    }
 }

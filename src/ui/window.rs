@@ -49,14 +49,19 @@ impl App {
 
     pub fn paint(&mut self, buffer: &mut [u8], w: u32, h: u32, scale: f32) {
         let mut fonts = self.fonts.take().unwrap();
-        let best = (w as f32 / MIN_WIDTH as f32).min(h as f32 / MIN_HEIGHT as f32);
+        if !self.maximized && !self.views.prefs.mini {
+            self.views.prefs.size = (
+                (w as f32 / scale).round() as i32,
+                (h as f32 / scale).round() as i32,
+            );
+        }
         let mut canvas = Canvas::new(
             buffer,
             w,
             h,
-            (scale * self.zoom).min(best).max(0.25),
+            self.logical_scale(w, h, scale),
             &mut fonts,
-            Theme::new(self.light),
+            Theme::new(self.light).palette(self.views.prefs.palette),
         );
         let animate = self.ready && !self.paused && self.dialog.is_none();
         canvas.motion = std::mem::take(&mut self.motion);
@@ -67,7 +72,9 @@ impl App {
         self.paint_scale = canvas.scale;
         self.ranges.clear();
         self.hits.clear();
-        if !self.load_only() {
+        if self.is_mini() {
+            self.draw_mini(&mut canvas);
+        } else if !self.load_only() {
             self.render(&mut canvas);
         }
         self.overlays(&mut canvas);
@@ -82,8 +89,8 @@ impl App {
     }
     pub fn logical_scale(&self, w: u32, h: u32, scale: f32) -> f32 {
         (scale * self.zoom)
-            .min(w as f32 / MIN_WIDTH as f32)
-            .min(h as f32 / MIN_HEIGHT as f32)
+            .min(w as f32 / self.minimum().0 as f32)
+            .min(h as f32 / self.minimum().1 as f32)
             .max(0.25)
     }
 }

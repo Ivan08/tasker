@@ -25,8 +25,8 @@ impl Shell {
         if let Some(manager) = icons {
             set_icon(manager, &top, &shm, qh);
         }
-        top.set_title("Tasker — Диспетчер задач".into());
-        top.set_min_size(ui::MIN_WIDTH, ui::MIN_HEIGHT);
+        top.set_title(format!("Tasker — {}", tasker::lang::tr("Диспетчер задач")));
+
         let shape = registry.bind(qh, 1..=1, ()).ok();
 
         let viewport = viewport(registry, qh, &surface);

@@ -1,3 +1,4 @@
+use tasker::lang::tr;
 mod actions;
 mod clipboard;
 mod keyboard;
@@ -15,6 +16,7 @@ impl App {
         self.dirty = true;
         match cmd {
             Cmd::Nothing | Cmd::Scrollbar(_) => {}
+
             Cmd::Window(op) => self.window_command(op),
             Cmd::Control(op) => self.control_command(op),
             Cmd::Table(op) => self.table_command(op),
@@ -33,6 +35,7 @@ impl App {
             WindowOp::Minimize => self.out.push(WindowCmd::Minimize),
             WindowOp::Maximize => self.out.push(WindowCmd::Maximize),
             WindowOp::Page(page) => self.go(page),
+            WindowOp::Extra(op) => self.extra_command(op),
             WindowOp::Light => self.light = !self.light,
             WindowOp::Help => self.dialog = Some(Dialog::Help),
             WindowOp::Menu(kind) => {
@@ -69,11 +72,11 @@ impl App {
                 if let Some(c) = self.net.selected(&self.snap).filter(|c| c.can_disconnect()) {
                     self.dialog = Some(Dialog::Disconnect(c.clone()));
                 } else {
-                    self.notice("Нужен установленный TCP-сокет", true);
+                    self.notice(tr("Нужен установленный TCP-сокет"), true);
                 }
             }
             DialogOp::Inspect => self.open_inspect(),
-            DialogOp::Smart(id) => self.submit(Work::Smart(id), "Чтение журнала SMART…"),
+            DialogOp::Smart(id) => self.submit(Work::Smart(id), tr("Чтение журнала SMART…")),
             DialogOp::InspectTab(tab) => self.inspect_tab(tab, false),
             DialogOp::Confirm => self.confirm(),
             DialogOp::Cancel => {
@@ -152,6 +155,23 @@ impl App {
             } else {
                 CpuView::Overview
             });
+        }
+    }
+}
+
+impl App {
+    fn extra_command(&mut self, op: ExtraOp) {
+        match op {
+            ExtraOp::Mini => self.launch_mini(),
+            ExtraOp::Palette(n) => self.palette(n),
+            ExtraOp::Language => tasker::lang::set(!tasker::lang::english()),
+            ExtraOp::Manage(scope) => self.manage(scope, String::new()),
+            ExtraOp::ManageAction(action, id) => self.manage_action(action, id),
+            ExtraOp::Reload => {
+                if let Some(Dialog::Manager(list)) = &self.dialog {
+                    self.manage(list.scope, list.query.clone());
+                }
+            }
         }
     }
 }

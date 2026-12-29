@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn titlebar(&mut self, c: &mut Canvas, r: Rect, pad: i32) {
@@ -18,7 +19,7 @@ impl App {
         let t = c.t;
         let mut x = r.right() - 6;
         for (cmd, icon, tip) in [
-            (Cmd::Window(WindowOp::Close), Icon::Close, "Закрыть"),
+            (Cmd::Window(WindowOp::Close), Icon::Close, tr("Закрыть")),
             (
                 Cmd::Window(WindowOp::Maximize),
                 if self.maximized {
@@ -26,9 +27,13 @@ impl App {
                 } else {
                     Icon::Maximize
                 },
-                "Развернуть или восстановить",
+                tr("Развернуть или восстановить"),
             ),
-            (Cmd::Window(WindowOp::Minimize), Icon::Minimize, "Свернуть"),
+            (
+                Cmd::Window(WindowOp::Minimize),
+                Icon::Minimize,
+                tr("Свернуть"),
+            ),
         ] {
             x -= 38;
             let area = rect(x, 7, 38, 38);
@@ -54,7 +59,7 @@ impl App {
             rect(x, 10, 34, 34),
             Icon::More,
             Control::new(
-                "Вид и горячие клавиши",
+                tr("Вид и горячие клавиши"),
                 Cmd::Window(WindowOp::Menu(MenuKind::Options)),
             ),
         );
@@ -64,7 +69,7 @@ impl App {
                 c,
                 rect(x, 10, 34, 34),
                 if self.light { Icon::Moon } else { Icon::Sun },
-                Control::new("Сменить тему", Cmd::Window(WindowOp::Light)),
+                Control::new(tr("Сменить тему"), Cmd::Window(WindowOp::Light)),
             );
         }
         x -= 44;
@@ -75,9 +80,9 @@ impl App {
             if self.paused { Icon::Play } else { Icon::Pause },
             Control::new(
                 if self.paused {
-                    "Продолжить обновление · Пробел"
+                    tr("Продолжить обновление · Пробел")
                 } else {
-                    "Пауза · Пробел"
+                    tr("Пауза · Пробел")
                 },
                 Cmd::Control(ControlOp::Pause),
             )
@@ -93,7 +98,7 @@ impl App {
         let hot = self.hit(
             live,
             Cmd::Window(WindowOp::Menu(MenuKind::Interval)),
-            "Интервал обновления",
+            tr("Интервал обновления"),
         );
         if hot {
             c.round(live, 6, t.hover);
@@ -105,7 +110,7 @@ impl App {
             if self.paused { t.orange } else { t.green },
         );
         let text = if self.paused {
-            "Пауза".into()
+            tr("Пауза").into()
         } else {
             interval(self.interval)
         };
@@ -119,7 +124,7 @@ impl App {
     }
     fn search_box(&mut self, c: &mut Canvas, r: Rect) {
         let t = c.t;
-        self.hit(r, Cmd::Control(ControlOp::Search), "Поиск · Ctrl+F");
+        self.hit(r, Cmd::Control(ControlOp::Search), tr("Поиск · Ctrl+F"));
         let filtered = !self.query().is_empty();
         c.panel(
             r,
@@ -148,9 +153,9 @@ impl App {
     fn search_hint(&mut self, c: &mut Canvas, r: Rect) -> Rect {
         let t = c.t;
         let hint = match self.page {
-            Page::Processes => "Поиск по имени, PID, пути или владельцу",
-            Page::Connections => "Порт, IP-адрес, PID или процесс",
-            Page::Performance => "Поиск устройств",
+            Page::Processes => tr("Поиск по имени, PID, пути или владельцу"),
+            Page::Connections => tr("Порт, IP-адрес, PID или процесс"),
+            Page::Performance => tr("Поиск устройств"),
         };
         let empty = self.query().is_empty();
         let badge = empty && !self.searching && r.w > 330;
@@ -167,7 +172,7 @@ impl App {
                 c,
                 rect(r.right() - 30, r.mid() - 13, 26, 26),
                 Icon::Close,
-                Control::new("Очистить · Esc", Cmd::Control(ControlOp::Clear)),
+                Control::new(tr("Очистить · Esc"), Cmd::Control(ControlOp::Clear)),
             );
         }
         text

@@ -1,9 +1,10 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn enqueue(&mut self, work: Work) -> Option<u64> {
         if self.pending.is_some() {
-            self.notice("Дождитесь выполнения предыдущей команды", true);
+            self.notice(tr("Дождитесь выполнения предыдущей команды"), true);
             return None;
         }
         self.serial = self.serial.wrapping_add(1);
@@ -26,23 +27,9 @@ impl App {
         }
         match outcome {
             Outcome::Inspect(result) => {
-                // A slow /proc read may finish after Esc or after the user
-                // has opened another process, including one with the same PID.
-                if let Some(Dialog::Inspect(dialog)) = &mut self.dialog
-                    && dialog.loading == Some(id)
-                {
-                    dialog.loading = None;
-                    match result {
-                        Ok(data) => {
-                            dialog.data = Some(data);
-                            self.scroll.remove(&Scroll::Inspect);
-                        }
-                        Err(e) => {
-                            self.notice(format!("Не удалось прочитать данные процесса · {e}"), true)
-                        }
-                    }
-                }
+                self.finish_inspection(id, result);
             }
+            Outcome::Manager(list) if active => self.dialog = Some(Dialog::Manager(list)),
             Outcome::Report(title, lines) if active => {
                 self.dialog = Some(Dialog::Report { title, lines })
             }
@@ -61,5 +48,30 @@ impl App {
             expires: Instant::now() + Duration::from_secs(if error { 6 } else { 3 }),
         });
         self.dirty = true;
+    }
+}
+
+impl App {
+    fn finish_inspection(&mut self, id: u64, result: std::io::Result<Box<Inspect>>) {
+        // A slow /proc read may finish after Esc or after the user
+        // has opened another process, including one with the same PID.
+        if let Some(Dialog::Inspect(dialog)) = &mut self.dialog
+            && dialog.loading == Some(id)
+        {
+            dialog.loading = None;
+            match result {
+                Ok(data) => {
+                    dialog.data = Some(data);
+                    self.scroll.remove(&Scroll::Inspect);
+                }
+                Err(e) => self.notice(
+                    tasker::local_format!(
+                        "Не удалось прочитать данные процесса · {e}",
+                        "Could not read process data · {e}"
+                    ),
+                    true,
+                ),
+            }
+        }
     }
 }

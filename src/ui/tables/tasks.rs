@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn process_table(&mut self, c: &mut Canvas, area: Rect) {
@@ -16,8 +17,8 @@ impl App {
             empty(
                 c,
                 body,
-                "Процессы не найдены",
-                "Измените запрос или снимите фильтр владельца",
+                tr("Процессы не найдены"),
+                tr("Измените запрос или снимите фильтр владельца"),
             );
         }
         for (offset, i) in rows.enumerate() {
@@ -58,14 +59,16 @@ impl App {
         c.fill(head, t.raised);
         for &(col, r) in cols {
             let name = if col == Column::Name && self.tasks.view == View::Users {
-                "Пользователь / процесс"
+                tr("Пользователь / процесс")
             } else {
                 col.label()
             };
             let tip = match col {
-                Column::Gpu => "Загрузка самого занятого движка · сортировать".into(),
-                Column::GpuMemory => "Память на всех GPU, включая общую с CPU · сортировать".into(),
-                _ => format!("{name} · сортировать"),
+                Column::Gpu => tr("Загрузка самого занятого движка · сортировать").into(),
+                Column::GpuMemory => {
+                    tr("Память на всех GPU, включая общую с CPU · сортировать").into()
+                }
+                _ => tasker::local_format!("{name} · сортировать", "{name} · sort"),
             };
             let hot = self.hit(r, Cmd::Task(TaskOp::Sort(col)), tip);
             if hot {
@@ -125,8 +128,9 @@ impl TaskLine<'_> {
         let row = self.row;
         let proc = &self.tasks[row.index];
         if row.user_group() {
-            format!(
+            tasker::local_format!(
                 "{} · UID {} · Процессов {}",
+                "{} · UID {} · Processes {}",
                 proc.identity.user,
                 proc.identity.uid,
                 row.count()
@@ -153,9 +157,9 @@ impl TaskLine<'_> {
                 rect: rect(cell.x + dx, cell.y, 24, ROW),
                 cmd: Cmd::Task(TaskOp::Expand(self.i)),
                 tip: if row.expanded {
-                    "Свернуть".into()
+                    tr("Свернуть").into()
                 } else {
-                    "Раскрыть".into()
+                    tr("Раскрыть").into()
                 },
             });
         }
@@ -219,7 +223,7 @@ fn state_color(code: u8, t: Theme) -> Color {
     }
 }
 fn value_color(s: &str, col: Column, (amount, hue): (f64, Color), t: Theme) -> Color {
-    let subdued = matches!(s, "0" | "0%" | "—" | "0 Б");
+    let subdued = matches!(s, "0" | "0%" | "—" | "0 Б" | "0 B");
     if subdued {
         t.subtle
     } else if amount > 0.45 {

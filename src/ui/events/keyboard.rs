@@ -5,6 +5,12 @@ impl App {
         self.input.last_click = None;
         self.dirty = true;
         self.input.tooltip = false;
+        if self.is_mini() {
+            if key.sym == k::Escape || key.mods.ctrl && key.code == 16 {
+                self.out.push(WindowCmd::Close);
+            }
+            return;
+        }
         if self.menu.is_some() {
             self.menu_key(key);
         } else if self.dialog.is_some() {
@@ -44,6 +50,9 @@ impl App {
         }
     }
     fn dialog_key(&mut self, key: Key) {
+        if self.manage_key(&key) {
+            return;
+        }
         let Some(dialog) = &self.dialog else {
             return;
         };
@@ -53,7 +62,10 @@ impl App {
             k::Return | k::KP_Enter
                 if matches!(
                     dialog,
-                    Dialog::Action { .. } | Dialog::Disconnect(_) | Dialog::Affinity { .. }
+                    Dialog::Change(_)
+                        | Dialog::Action { .. }
+                        | Dialog::Disconnect(_)
+                        | Dialog::Affinity { .. }
                 ) =>
             {
                 self.execute(Cmd::Dialog(DialogOp::Confirm))
@@ -84,14 +96,14 @@ impl App {
     fn shortcut(&mut self, key: Key) -> bool {
         match key.code {
             2..=4 => {
-                self.go(PAGE_NAMES[(key.code - 2) as usize].0);
+                self.go(page_names()[(key.code - 2) as usize].0);
             }
             15 => {
-                let idx = PAGE_NAMES
+                let idx = page_names()
                     .iter()
                     .position(|(p, _, _)| *p == self.page)
                     .unwrap_or_default();
-                self.go(PAGE_NAMES[(idx + if key.mods.shift { 2 } else { 1 }) % 3].0);
+                self.go(page_names()[(idx + if key.mods.shift { 2 } else { 1 }) % 3].0);
             }
             33 => {
                 self.execute(Cmd::Control(ControlOp::Search));

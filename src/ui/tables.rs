@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 use tasker::linux::{Process, SocketState};
 
 mod connections;
@@ -214,7 +215,7 @@ impl App {
             rect(r.right() - 51, r.mid() - 13, 23, 26),
             Icon::Left,
             Control::new(
-                "Предыдущий столбец",
+                tr("Предыдущий столбец"),
                 Cmd::Table(TableOp::ShiftColumns(false)),
             ),
         );
@@ -222,7 +223,10 @@ impl App {
             c,
             rect(r.right() - 27, r.mid() - 13, 23, 26),
             Icon::Right,
-            Control::new("Следующий столбец", Cmd::Table(TableOp::ShiftColumns(true))),
+            Control::new(
+                tr("Следующий столбец"),
+                Cmd::Table(TableOp::ShiftColumns(true)),
+            ),
         );
     }
     pub(super) fn danger(&mut self, c: &mut Canvas, r: Rect, s: &str, cmd: Cmd) {

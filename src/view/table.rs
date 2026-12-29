@@ -74,17 +74,9 @@ fn terms(input: &str) -> Vec<String> {
         .collect()
 }
 
+mod query;
 fn task_matches(task: &Process, terms: &[String]) -> bool {
-    terms.is_empty()
-        || terms.iter().any(|q| {
-            if let Ok(pid) = q.strip_prefix("pid:").unwrap_or(q).parse::<u32>() {
-                return task.key.pid == pid;
-            }
-            task.identity.name.to_lowercase().contains(q)
-                || task.identity.path.to_lowercase().contains(q)
-                || task.identity.user.to_lowercase().contains(q)
-                || task.state.label().to_lowercase().contains(q)
-        })
+    terms.is_empty() || terms.iter().any(|q| query::matches(task, q))
 }
 
 pub struct TaskTable {

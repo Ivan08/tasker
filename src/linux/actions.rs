@@ -1,5 +1,6 @@
 //! Operations only run on explicit requests for a captured process identity.
 use super::{Process, ProcessKey, entries, process::validate};
+use crate::lang::tr;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -17,18 +18,20 @@ pub enum Action {
 impl Action {
     pub fn label(&self) -> &'static str {
         match self {
-            Self::Terminate => "Завершить",
-            Self::Kill => "Завершить принудительно",
-            Self::Suspend => "Приостановить",
-            Self::Resume => "Продолжить",
-            Self::Nice(_) => "Изменить приоритет",
-            Self::Affinity(_) => "Назначить ядра",
+            Self::Terminate => tr("Завершить"),
+            Self::Kill => tr("Завершить принудительно"),
+            Self::Suspend => tr("Приостановить"),
+            Self::Resume => tr("Продолжить"),
+            Self::Nice(_) => tr("Изменить приоритет"),
+            Self::Affinity(_) => tr("Назначить ядра"),
         }
     }
 
     pub fn apply(&self, key: ProcessKey) -> io::Result<()> {
         if key.pid <= 1 || key.pid == std::process::id() || key.pid > i32::MAX as u32 {
-            return Err(io::Error::other("Действие недоступно для этого процесса"));
+            return Err(io::Error::other(tr(
+                "Действие недоступно для этого процесса",
+            )));
         }
         // Open first and then validate the start time. A PID reused afterwards
         // cannot redirect pidfd_send_signal. No PID-only kill fallback.
@@ -46,7 +49,7 @@ impl Action {
 
 fn set_nice(key: ProcessKey, value: i32) -> io::Result<()> {
     if !(-20..=19).contains(&value) {
-        return Err(io::Error::other("Допустимый nice от −20 до 19"));
+        return Err(io::Error::other(tr("Допустимый nice от −20 до 19")));
     }
     each_thread(key, |tid| {
         // SAFETY: Linux setpriority accepts a TID and a validated nice value.
@@ -56,7 +59,7 @@ fn set_nice(key: ProcessKey, value: i32) -> io::Result<()> {
 
 fn set_affinity(key: ProcessKey, cpus: &[u32]) -> io::Result<()> {
     if cpus.is_empty() || cpus.iter().any(|&v| v >= libc::CPU_SETSIZE as u32) {
-        return Err(io::Error::other("Выберите доступные ядра"));
+        return Err(io::Error::other(tr("Выберите доступные ядра")));
     }
     // SAFETY: zero is a valid empty cpu_set_t, indices were checked above.
     let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
@@ -125,7 +128,7 @@ fn each_thread(key: ProcessKey, mut set: impl FnMut(u32) -> io::Result<()>) -> i
         count += 1;
     }
     if count == 0 {
-        return Err(io::Error::other("Потоки недоступны"));
+        return Err(io::Error::other(tr("Потоки недоступны")));
     }
     Ok(())
 }

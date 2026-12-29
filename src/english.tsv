@@ -1,0 +1,358 @@
+/proc/net недоступен	/proc/net unavailable
+0,5 с	0.5 s
+10 с	10 s
+Ctrl / Shift + щелчок	Ctrl / Shift + click
+E · Эффективные	E · Efficiency
+Linux ограничил доступ к журналу SMART контроллера NVMe.	Linux restricted access to the NVMe SMART log.
+P · Производительные	P · Performance
+PID уже принадлежит другому процессу	PID already belongs to another process
+RC6 отражает время вне режима сна. Движки DRM учитывают только доступные процессы.	RC6 shows time outside sleep. DRM engines count only visible processes.
+SIGCONT возобновит выполнение остановленных процессов.	SIGCONT will resume suspended processes.
+SIGKILL немедленно завершит процесс. Несохранённые данные будут потеряны.	SIGKILL will end the process immediately. Unsaved data will be lost.
+SIGSTOP приостановит выполнение до команды «Продолжить».	SIGSTOP will pause execution until you select Resume.
+TCP-соединение закрыто	TCP connection closed
+Tasker не запрашивает повышение прав.	Tasker does not request elevated privileges.
+cpu процессор	cpu processor
+ram память swap	ram memory swap
+Аварийных выключений	Unsafe shutdowns
+Автозагрузка	Startup
+Адрес PCI	PCI address
+Активно	Active
+Активное время	Active time
+Без связи · UDP	Unconnected · UDP
+Будет отправлен SIGTERM. Несохранённые данные могут быть потеряны.	SIGTERM will be sent. Unsaved data may be lost.
+Буфер обмена недоступен	Clipboard unavailable
+Буферы	Buffers
+Вернуть	Restore
+Вид и горячие клавиши	View and shortcuts
+Вид процессов	Process view
+Видео	Video
+Видео · DRM	Video · DRM
+Видеокарта в режиме сна	GPU asleep
+Видеопамять и память встроенных GPU	Video and integrated GPU memory
+Виртуальная	Virtual
+Включений	Power cycles
+Владелец	Owner
+Владелец сокета недоступен	Socket owner unavailable
+Вне RC6	Outside RC6
+Вне режима RC6	Outside RC6
+Вне энергосбережения RC6	Outside RC6 power saving
+Время CPU	CPU time
+Время работы	Uptime
+Время ядра	Kernel time
+Все графики	All charts
+Все протоколы	All protocols
+Все состояния	All states
+Всего RAM	Total RAM
+Всего swap	Total swap
+Входящие пакеты	Packets received
+Выберите доступные ядра	Select available cores
+Выберите процесс	Select a process
+Выберите хотя бы одно ядро	Select at least one core
+Выбрать все	Select all
+Выбрать все строки	Select all rows
+Выбрать несколько процессов	Select multiple processes
+Выбрать столбцы	Choose columns
+Выйти	Quit
+Выполнение команды…	Running command…
+Высокий	High
+Вычисления	Compute
+Вычисления · DRM	Compute · DRM
+Горячие клавиши	Keyboard shortcuts
+Горячие клавиши   F1	Keyboard shortcuts   F1
+Графики и сведения · Enter	Charts and details · Enter
+Группировать по владельцу	Group by owner
+Группировать по приложению	Group by application
+Данные недоступны. Нажмите F5 для повторной попытки	No data. Press F5 to retry
+Датчик	Sensor
+Датчики	Sensors
+Движок · DRM	Engine · DRM
+Двойной щелчок · графики	Double-click · charts
+Двойной щелчок открывает графики процесса	Double-click to open process charts
+Двойной щелчок открывает процесс. Примеры поиска    port:443  |  pid:1234	Double-click to open the process. Search examples    port:443  |  pid:1234
+Действие недоступно для этого процесса	Action unavailable for this process
+Действия	Actions
+Действия с процессом	Process actions
+Декодирование JPEG	JPEG decoding
+Декодирование видео	Video decoding
+Дерево	Tree
+Дерево процессов	Process tree
+Диск	Disk
+Диски	Disks
+Диспетчер задач	Task manager
+Дождитесь выполнения предыдущей команды	Wait for the previous command to finish
+Дождитесь следующего обновления или измените поиск	Wait for the next update or change your search
+Доля общей мощности CPU	Share of total CPU capacity
+Допустимый nice от −20 до 19	Nice must be between −20 and 19
+Доступно	Available
+Доступно для контроллеров NVMe	Available for NVMe controllers
+Доступные клиенты DRM · Общие буферы могут учитываться у нескольких процессов	Visible DRM clients · Shared buffers may count for multiple processes
+Доступный резерв	Available spare
+Драйвер	Driver
+Драйвер пока не передал данные датчиков	No sensor data from the driver yet
+Ждёт I/O	I/O wait
+Завершить	End
+Завершить    Delete	End    Delete
+Завершить дерево	End tree
+Завершить дерево процессов	End process tree
+Завершить или разъединить	End or disconnect
+Завершить принудительно	Force quit
+Завершён	Exited
+Загрузка	Load
+Загрузка GPU	GPU load
+Загрузка по выборкам драйвера · Память без дубликатов	Driver samples · Deduplicated memory
+Загрузка самого занятого движка · сортировать	Busiest engine · sort
+Задержка	Latency
+Закрепить вверху	Pin to top
+Закрытие соединения…	Closing connection…
+Закрыть	Close
+Закрыть · Esc	Close · Esc
+Закрыть сведения	Close details
+Занято	Used
+Занято VRAM	VRAM used
+Записано	Written
+Записей в журнале ошибок	Error log entries
+Записей в секунду	Writes per second
+Запись	Write
+Запуск	Start
+Заряд	Charge
+Заряжается	Charging
+Заряжена	Full
+Здоровье	Health
+Зомби	Zombie
+Измените запрос или снимите фильтр владельца	Change your search or clear the owner filter
+Изменить приоритет	Change priority
+Израсходовано ресурса	Percentage used
+Имя	Name
+Интервал обновления	Update interval
+Интерфейс	Interface
+Используется	In use
+Исходящие пакеты	Packets sent
+К процессу	Go to process
+К устройству	Back to device
+Кодирование видео	Video encoding
+Команда выполняется в фоновом потоке	Command running in background
+Контроллер памяти	Memory controller
+Копирование	Copy
+Копирование · DRM	Copy · DRM
+Критические предупреждения	Critical warnings
+Кэш	Cache
+Лимит мощности	Power limit
+Логические CPU	Logical CPUs
+Локальный адрес	Local address
+Макс.	Max.
+Макс. по DRM	DRM max
+Макс. частота	Max clock
+Масштаб  0–100%	Scale  0–100%
+Масштаб интерфейса	Interface scale
+Мини-монитор	Mini monitor
+Минимальный	Lowest
+Модули	Modules
+Мощность	Power
+Нагрузка	Usage
+Назначить ядра	Set affinity
+Назначить ядра CPU	Set CPU affinity
+Наиболее загруженный движок GPU процесса	Busiest GPU engine for this process
+Настройка применяется ко всем потокам	Applies to all threads
+Начните вводить имя для поиска	Type a name to search
+Не заряжается	Not charging
+Недостаточно прав для сброса TCP · требуется CAP_NET_ADMIN	Insufficient permissions to reset TCP · requires CAP_NET_ADMIN
+Неполный ответ INET_DIAG	Incomplete INET_DIAG reply
+Нет	No
+Нет данных	No data
+Нет данных или недостаточно прав	No data or insufficient permissions
+Нет доступных данных	No data available
+Нет доступных записей об ошибках	No accessible error entries
+Нет доступных показаний по процессам	No process readings available
+Нет доступных счётчиков TCP	TCP counters unavailable
+Нет доступных счётчиков диска	Disk counters unavailable
+Нет записей	No entries
+Нет подходящих подключений	No matching connections
+Нет показаний	No readings
+Нет соединения	Disconnected
+Низкий	Low
+Нужен открытый TCP-сокет с идентификатором ядра	An open TCP socket with a kernel ID is required
+Нужен установленный TCP-сокет	An established TCP connection is required
+Обзор	Overview
+Обновить    F5	Refresh    F5
+Обновить · F5	Refresh · F5
+Обновить сейчас	Refresh now
+Обновление	Refresh
+Обновление данных…	Updating…
+Обновляется	Updating
+Обработка · DRM	Processing · DRM
+Обработка видео	Video processing
+Общая память	Shared
+Общие	General
+Объём	Capacity
+Объём VRAM	VRAM capacity
+Обычные показатели диска доступны на вкладке «Производительность».	Other disk metrics are available in Performance.
+Обычный	Normal
+Ожидает записи	Dirty
+Ожидалось устройство NVMe	Expected an NVMe device
+Оптический поток	Optical flow
+Остановлен	Stopped
+Отдача	Send
+Отключено	Disabled
+Отключить	Disable
+Открепить	Unpin
+Открыть на вкладке «Производительность»	Open in Performance
+Отладка	Tracing
+Отмена	Cancel
+Отправлено	Sent
+Очень высокий	Very high
+Очередь	Queue
+Очистить · Esc	Clear · Esc
+Ошибки	Errors
+Ошибки RX / TX	RX / TX errors
+Ошибок целостности данных	Data integrity errors
+Память	Memory
+Память GPU	GPU memory
+Память slab	Slab
+Память клиентов	Client memory
+Память на всех GPU, включая общую с CPU · сортировать	Memory on all GPUs including shared CPU memory · sort
+Пауза	Paused
+Пауза   ·   Последние 60 с	Paused   ·   Last 60 s
+Пауза · Пробел	Pause · Space
+Пауза и продолжение	Pause or resume
+Перезапуск	Restart
+Переключить вкладку	Switch tab
+Переходные	Transitional
+По этому запросу нет устройств	No matching devices
+По ядрам	Per core
+Подкачка	Swap
+Подключения	Connections
+Подключения процесса	Process connections
+Подключён	Connected
+Подробнее	Details
+Подробнее    Enter	Details    Enter
+Поиск · Ctrl+F	Search · Ctrl+F
+Поиск по имени, PID, пути или владельцу	Search by name, PID, path or owner
+Поиск устройств	Search devices
+Поиск, несколько значений через |	Search, separate alternatives with |
+Пока нет данных	No data yet
+Показания загрузки пока недоступны	Usage readings unavailable
+Показать все ядра	Show all cores
+Показывать время ядра ОС	Show kernel time
+Полная ёмкость	Full capacity
+Получено	Received
+Пользователи	Users
+Пользователь	User
+Пользователь / процесс	User / process
+Пониженный	Below normal
+Порог резерва	Spare threshold
+Порт, IP-адрес, PID или процесс	Port, IP address, PID or process
+Порядок фиксирован	Order locked
+Потери RX / TX	RX / TX drops
+Потоки	Threads
+Потоки недоступны	Threads unavailable
+Предыдущий столбец	Previous column
+Приложения	Applications
+Применить	Apply
+Приоритет nice	Nice priority
+Приостановить	Suspend
+Приостановить мониторинг · Пробел	Pause monitoring · Space
+Приём	Receive
+Пробел	Space
+Проверьте фильтры, порт или имя процесса	Check filters, port or process name
+Продолжить	Resume
+Продолжить мониторинг · Пробел	Resume monitoring · Space
+Продолжить обновление · Пробел	Resume updates · Space
+Производительность	Performance
+Простой	Idle
+Процесс	Process
+Процесс завершён	Process exited
+Процесс завершён   ·   Последние 60 с	Process exited   ·   Last 60 s
+Процесс уже завершён	Process already exited
+Процессор	Processor
+Процессы	Processes
+Процессы GPU	GPU processes
+Процессы не найдены	No processes found
+Прочее	Other
+Прочитано	Read
+Путь к процессу	Process path
+Путь к процессу, который держит порт	Path of the process using the port
+Путь к файлу	File path
+Работает	Running
+Развернуть или восстановить	Maximize or restore
+Разрешено	Allowed
+Разряжается	Discharging
+Разъединить	Disconnect
+Разъединить TCP	Disconnect TCP
+Раскрыть	Expand
+Распределение	Treemap
+Режим	Mode
+Режим сна	Asleep
+Резидентная память (RSS)	Resident memory (RSS)
+Рендер	Render
+Рендер · DRM	Render · DRM
+Родитель	Parent
+Самый загруженный движок	Busiest engine
+Сведения или переход к процессу	Details or go to process
+Сведения о системе или процессе	System or process details
+Свернуть	Minimize
+Светлая тема	Light theme
+Свободно	Free
+Сводка с графиками	Chart summary
+Сеть	Network
+Сеть TCP	TCP network
+Системные службы	System services
+Скопировано в буфер обмена	Copied to clipboard
+Скопировать	Copy
+Скопировать путь	Copy path
+Скопировать строку	Copy row
+Скорость линии	Link speed
+Скрыть потоки ядра	Hide kernel threads
+Следующая или предыдущая	Next or previous
+Следующий столбец	Next column
+Службы пользователя	User services
+Слушают	Listening
+Сменить тему	Switch theme
+Снимите выделение с Tasker и PID 1	Deselect Tasker and PID 1
+Снимок процесса   ·   Обновить F5	Process snapshot   ·   Refresh F5
+Снять все	Clear all
+Снять выделение или закрыть	Clear selection or close
+Собираем первые показания…	Collecting initial readings…
+Соединены	Connected
+Сокет изменился	Socket changed
+Сон	Sleeping
+Сортировать по убыванию	Sort descending
+Состояние	State
+Список	List
+Список сокетов изменился	Socket list changed
+Средняя нагрузка	Load average
+Средняя частота	Average clock
+Столбцы процессов	Process columns
+Стоп	Stop
+Строки    Ctrl+C	Rows    Ctrl+C
+Температура	Temperature
+Тип	Type
+Только мои подключения	My connections only
+Только мои процессы	My processes only
+Только с владельцем	With owner only
+Тёмная тема	Dark theme
+Удалённый адрес	Remote address
+Установлены	Established
+Устройства	Devices
+Файлы	Files
+Физические ядра	Physical cores
+Фиксировать при наведении	Freeze order on hover
+Цвет · Мята	Color · Mint
+Цвет · Синий	Color · Blue
+Цвет · Сирень	Color · Lilac
+Цвет · Янтарь	Color · Amber
+Цветовая схема	Color scheme
+Циклы	Cycles
+Частота GPU	GPU clock
+Частота памяти	Memory clock
+Чтение	Read
+Чтение данных процесса…	Reading process data…
+Чтение журнала SMART…	Reading SMART log…
+Чтение системных данных…	Reading system data…
+Чтений в секунду	Reads per second
+Энергия	Energy
+Этот компьютер	This computer
+Ядро	Core
+видеокарта gpu	graphics gpu
+д	d
+сеть net network	net network

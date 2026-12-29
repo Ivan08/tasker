@@ -144,7 +144,7 @@ impl App {
         self.hit(
             title,
             Cmd::Window(WindowOp::Menu(MenuKind::Device)),
-            format!("{} · Выбрать устройство", info.model),
+            tasker::local_format!("{} · Выбрать устройство", "{} · Select device", info.model),
         );
         title
     }

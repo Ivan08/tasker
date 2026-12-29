@@ -1,4 +1,5 @@
 use crate::work::{Outcome, Work};
+use tasker::lang::tr;
 mod canvas;
 mod charts;
 mod commands;
@@ -10,9 +11,12 @@ mod inspect;
 mod interaction;
 mod jobs;
 mod layout;
+mod management;
+mod mini;
 mod motion;
 mod overlay;
 mod performance;
+mod preferences;
 mod refresh;
 mod state;
 mod window;
@@ -41,11 +45,13 @@ pub const START_WIDTH: i32 = 1360;
 pub const START_HEIGHT: i32 = 850;
 const ROW: i32 = 34;
 const HEADER: i32 = 40;
-const PAGE_NAMES: [(Page, &str, Icon); 3] = [
-    (Page::Processes, "Процессы", Icon::Tasks),
-    (Page::Performance, "Производительность", Icon::Activity),
-    (Page::Connections, "Подключения", Icon::Network),
-];
+fn page_names() -> [(Page, &'static str, Icon); 3] {
+    [
+        (Page::Processes, tr("Процессы"), Icon::Tasks),
+        (Page::Performance, tr("Производительность"), Icon::Activity),
+        (Page::Connections, tr("Подключения"), Icon::Network),
+    ]
+}
 const INTERVALS: [u64; 4] = [500, 1000, 2000, 5000];
 
 #[derive(Default, Copy, Clone, Debug)]
@@ -122,6 +128,7 @@ enum GpuView {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MenuKind {
+    Palette,
     Interval,
     Options,
     Task,
@@ -204,6 +211,8 @@ struct Menu {
     focus: Option<usize>,
 }
 enum Dialog {
+    Manager(crate::manager::List),
+    Change(crate::manager::Request),
     Action {
         action: Action,
         keys: Vec<ProcessKey>,
@@ -256,7 +265,8 @@ pub struct App {
     history: History,
     tasks: TaskTable,
     net: SocketTable,
-    light: bool,
+    pub light: bool,
+
     frozen: bool,
     search_start: usize,
     paint_scale: f32,

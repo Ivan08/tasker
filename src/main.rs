@@ -1,4 +1,6 @@
 mod display;
+mod manager;
+mod profile;
 mod runtime;
 mod snapshot;
 mod ui;
@@ -17,8 +19,11 @@ const HELP: &str = "Tasker · диспетчер задач Linux
   --backend auto|wayland|x11     при auto сначала Wayland, затем X11
   --interval 500|1000|2000|5000 интервал обновления в миллисекундах
   --scale 0.7..2.0               масштаб интерфейса
+  --palette 0..3                 цветовая схема
+  --mini                         мини-монитор CPU, RAM, GPU и сети
+  --lang ru|en                   язык интерфейса
   --light                        светлая тема
-  --portable                     не записывать значок и ярлык в профиль
+  --portable                     без настроек, значка и ярлыка в профиле
   --snapshot                     выдать сводку без графической сессии
   --licenses                     показать сведения о компонентах
   -V, --version                  версия
@@ -40,27 +45,26 @@ fn main() -> std::process::ExitCode {
 }
 fn run() -> display::Result<()> {
     let mut args = std::env::args().skip(1);
-    let mut page = Page::Processes;
-    let mut light = false;
-    let mut portable = false;
-    let mut interval = 1000;
-    let mut zoom = 1f32;
+    let portable = std::env::args().skip(1).any(|s| s == "--portable");
+    let mut app = App::configured(portable);
+    let mut mini = false;
     let mut backend = String::from("auto");
     while let Some(arg) = args.next() {
         if console(&arg)? {
             return Ok(());
         }
         match arg.as_str() {
-            "--light" => light = true,
-            "--portable" => portable = true,
-            "--page" => page = parse_page(args.next().as_deref())?,
-            "--interval" => interval = parse_interval(args.next())?,
-            "--scale" => zoom = parse_scale(args.next())?,
+            "--portable" => {}
+            "--mini" => mini = true,
+            "--lang" => language(args.next())?,
             "--backend" => backend = args.next().ok_or("Нужен сервер отображения")?,
-            _ => return Err(format!("Неизвестный параметр {arg} · tasker --help").into()),
+            _ => extra(&mut app, &arg, &mut args)?,
         }
     }
-    display::run(App::new(page, interval, light, zoom), &backend, portable)
+    if mini {
+        app.mini();
+    }
+    display::run(app, &backend, portable || mini)
 }
 
 fn console(arg: &str) -> io::Result<bool> {
@@ -113,4 +117,29 @@ fn parse_scale(arg: Option<String>) -> display::Result<f32> {
     }
 
     Ok(zoom)
+}
+fn language(v: Option<String>) -> display::Result<()> {
+    match v.as_deref() {
+        Some("ru") => tasker::lang::set(false),
+        Some("en") => tasker::lang::set(true),
+        _ => return Err("ru | en".into()),
+    }
+    Ok(())
+}
+fn extra(app: &mut App, arg: &str, args: &mut impl Iterator<Item = String>) -> display::Result<()> {
+    match arg {
+        "--light" => app.light = true,
+        "--page" => app.page = parse_page(args.next().as_deref())?,
+        "--interval" => app.interval = parse_interval(args.next())?,
+        "--scale" => app.zoom = parse_scale(args.next())?,
+
+        "--palette" => app.palette(
+            args.next()
+                .and_then(|s| s.parse().ok())
+                .filter(|n| *n < 4)
+                .ok_or("0..3")?,
+        ),
+        _ => return Err(format!("Неизвестный параметр {arg} · tasker --help").into()),
+    }
+    Ok(())
 }

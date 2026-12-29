@@ -1,6 +1,7 @@
 use super::charts::{Plot, SECONDS, ceiling, top};
 use super::*;
 use std::collections::VecDeque;
+use tasker::lang::tr;
 
 type LineRef<'a> = Option<&'a VecDeque<Point>>;
 
@@ -34,11 +35,11 @@ impl App {
             .filter_map(|dev| {
                 let item = Source::lookup(&dev, sys)?.info(Theme::new(self.light));
                 let aliases = match &dev {
-                    Device::Cpu => "cpu процессор",
-                    Device::Memory => "ram память swap",
-                    Device::Network(_) => "сеть net network",
+                    Device::Cpu => tr("cpu процессор"),
+                    Device::Memory => tr("ram память swap"),
+                    Device::Network(_) => tr("сеть net network"),
                     Device::Disk(_) => "disk ssd hdd",
-                    Device::Gpu(_) => "видеокарта gpu",
+                    Device::Gpu(_) => tr("видеокарта gpu"),
                     Device::Battery(_) => "battery",
                 };
                 (q.is_empty()
@@ -54,7 +55,7 @@ impl App {
         let devices = self.device_list();
         if devices.is_empty() {
             c.panel(r, 10, t.surface, t.border);
-            c.center(r, "По этому запросу нет устройств", 15, t.muted);
+            c.center(r, tr("По этому запросу нет устройств"), 15, t.muted);
             return;
         }
         if !devices.iter().any(|(key, _)| *key == self.history.selected) {

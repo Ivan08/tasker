@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 struct Hardware {
     icon: Icon,
@@ -24,9 +25,14 @@ fn hardware_list(s: &System, t: Theme) -> Vec<Hardware> {
     hardware.push(Hardware {
         icon: Icon::Memory,
         color: t.violet,
-        title: "Память".into(),
-        name: format!("{} из {}", bytes(s.memory.used()), bytes(s.memory.total)),
-        sub: format!("Доступно  {}", bytes(s.memory.available)),
+        title: tr("Память").into(),
+        name: tasker::local_format!(
+            "{} из {}",
+            "{} of {}",
+            bytes(s.memory.used()),
+            bytes(s.memory.total)
+        ),
+        sub: tasker::local_format!("Доступно  {}", "Available  {}", bytes(s.memory.available)),
         device: Some(Device::Memory),
     });
     adapters(s, t, &mut hardware);
@@ -38,10 +44,11 @@ fn cpu(s: &System, t: Theme) -> Hardware {
     Hardware {
         icon: Icon::Cpu,
         color: t.blue,
-        title: "Процессор".into(),
+        title: tr("Процессор").into(),
         name: host.cpu.clone(),
-        sub: format!(
+        sub: tasker::local_format!(
             "Ядер  {}    ·    Потоков  {}",
+            "Cores  {}    ·    Threads  {}",
             if host.physical > 0 {
                 host.physical.to_string()
             } else {
@@ -67,7 +74,7 @@ fn adapters(s: &System, t: Theme, hardware: &mut Vec<Hardware>) {
         hardware.push(Hardware {
             icon: Icon::Disk,
             color: t.orange,
-            title: format!("Диск   {}", d.name),
+            title: tasker::local_format!("Диск   {}", "Disk   {}", d.name),
             name: d.model.clone(),
             sub: format!("{}    ·    {}", d.kind, bytes(d.capacity)),
             device: Some(Device::Disk(d.name.clone())),
@@ -77,7 +84,7 @@ fn adapters(s: &System, t: Theme, hardware: &mut Vec<Hardware>) {
         hardware.push(Hardware {
             icon: Icon::Network,
             color: t.green,
-            title: if n.wireless { "Wi-Fi" } else { "Сеть" }.into(),
+            title: if n.wireless { "Wi-Fi" } else { tr("Сеть") }.into(),
             name: n.name.clone(),
             sub: format!("↓ {}    ↑ {}", speed(n.rates.input), speed(n.rates.output)),
             device: Some(Device::Network(n.name.clone())),

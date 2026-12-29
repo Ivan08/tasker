@@ -25,6 +25,7 @@ impl Default for PointerState {
 }
 
 pub(super) struct ViewOptions {
+    pub(super) prefs: preferences::Preferences,
     pub(super) overview: bool,
     pub(super) all_charts: bool,
     pub(super) pause_sort: bool,
@@ -42,6 +43,7 @@ impl Default for ViewOptions {
     fn default() -> Self {
         Self {
             overview: true,
+            prefs: Default::default(),
             all_charts: false,
             pause_sort: true,
             details: true,
@@ -56,7 +58,7 @@ impl Default for ViewOptions {
     }
 }
 
-fn empty_snapshot(page: Page) -> Snapshot {
+pub(super) fn empty_snapshot(page: Page) -> Snapshot {
     Snapshot {
         page,
         at: Instant::now(),

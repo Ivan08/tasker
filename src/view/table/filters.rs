@@ -1,4 +1,5 @@
 use super::*;
+use crate::lang::tr;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub enum ProtoFilter {
@@ -23,7 +24,7 @@ impl ProtoFilter {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Self::All => "Все протоколы",
+            Self::All => tr("Все протоколы"),
             Self::Tcp => "TCP",
             Self::Tcp4 => "TCP · IPv4",
             Self::Tcp6 => "TCP · IPv6",
@@ -65,11 +66,11 @@ impl StateFilter {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Self::All => "Все состояния",
-            Self::Listen => "Слушают",
-            Self::Connected => "Соединены",
-            Self::Waiting => "Переходные",
-            Self::Unconnected => "Без связи · UDP",
+            Self::All => tr("Все состояния"),
+            Self::Listen => tr("Слушают"),
+            Self::Connected => tr("Соединены"),
+            Self::Waiting => tr("Переходные"),
+            Self::Unconnected => tr("Без связи · UDP"),
         }
     }
     pub(super) fn matches(self, c: &Connection) -> bool {

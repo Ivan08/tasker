@@ -1,4 +1,5 @@
 use super::*;
+use crate::lang::tr;
 
 pub fn owner<'a>(c: &Connection, s: &'a Snapshot) -> Option<&'a Process> {
     c.owners.first().and_then(|k| s.process(*k))
@@ -37,7 +38,7 @@ fn name(c: &Connection, s: &Snapshot) -> String {
     owner(c, s).map_or_else(
         || {
             if c.state == SocketState(6) {
-                "Ядро".into()
+                tr("Ядро").into()
             } else {
                 format!("UID {}", c.uid)
             }

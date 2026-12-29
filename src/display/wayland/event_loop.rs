@@ -5,6 +5,8 @@ pub(in crate::display) fn run(rt: Runtime, conn: Connection, portable: bool) -> 
     let qh = queue.handle();
 
     let shell = Shell::bind(&registry, &qh, portable)?;
+    let (w, h) = rt.app.minimum();
+    shell.top.set_min_size(w, h);
     let clipboard = Clipboard::bind(&registry, &qh, shell.seat.as_ref());
     shell.surface.commit();
     let mut state = State::new(rt, shell, clipboard);
@@ -30,6 +32,7 @@ pub(in crate::display) fn run(rt: Runtime, conn: Connection, portable: bool) -> 
             }
         }
     }
+    state.rt.app.save();
     Ok(())
 }
 

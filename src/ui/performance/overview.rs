@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 struct Overview {
     n: i32,
@@ -91,7 +92,7 @@ impl App {
         c.fill(graph, mix(t.bg, info.color, 0.038));
         chart.draw(c, graph, (3, 6));
         if chart.empty() {
-            c.center(graph, "Нет показаний", 12, t.muted);
+            c.center(graph, tr("Нет показаний"), 12, t.muted);
         }
         let legend = header.with_y(graph.bottom() + 5, 20);
         chart.short_legend(c, legend);

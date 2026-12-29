@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn chart_series(&self, key: &Device) -> (LineRef<'_>, LineRef<'_>) {
@@ -44,10 +45,10 @@ impl App {
         let s = &self.snap.system;
         match key {
             Device::Gpu(id) if s.gpus.iter().any(|g| g.name == *id && g.sleeping) => {
-                "Видеокарта в режиме сна"
+                tr("Видеокарта в режиме сна")
             }
-            Device::Gpu(_) => "Показания загрузки пока недоступны",
-            _ => "Собираем первые показания…",
+            Device::Gpu(_) => tr("Показания загрузки пока недоступны"),
+            _ => tr("Собираем первые показания…"),
         }
     }
 }

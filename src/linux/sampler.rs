@@ -192,7 +192,12 @@ impl Sampler {
         };
         match result {
             Ok(items) => frame.connections = items,
-            Err(err) => frame.warning = Some(format!("Нет данных о сокетах · {err}")),
+            Err(err) => {
+                frame.warning = Some(crate::local_format!(
+                    "Нет данных о сокетах · {err}",
+                    "No socket data · {err}"
+                ))
+            }
         }
         self.handles
             .resolve(frame.at, &mut frame.processes, &mut frame.connections);

@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn core_chart(&mut self, c: &mut Canvas, r: Rect) {
@@ -83,16 +84,16 @@ impl App {
             x = self.core_filters(c, legend);
         } else {
             c.dot(x + 5, legend.mid(), 3., t.blue);
-            c.left(legend.with_x(x + 15, 105), "Загрузка", 12, t.label);
+            c.left(legend.with_x(x + 15, 105), tr("Загрузка"), 12, t.label);
             x += 96;
         }
         if self.views.kernel {
             c.dot(x + 6, legend.mid(), 3., t.violet);
-            c.left(legend.with_x(x + 16, 110), "Время ядра", 12, t.label);
+            c.left(legend.with_x(x + 16, 110), tr("Время ядра"), 12, t.label);
             x += 105;
         }
         let legend = legend.with_x(x, (legend.right() - x).max(0));
-        c.right(legend, "Масштаб  0–100%", 12, t.muted);
+        c.right(legend, tr("Масштаб  0–100%"), 12, t.muted);
     }
 
     fn core_filters(&mut self, c: &mut Canvas, legend: Rect) -> i32 {
@@ -100,15 +101,15 @@ impl App {
         let filter = self.views.core_filter;
         let mut x = legend.x;
         for (kind, color, label) in [
-            (CoreKind::Performance, t.blue, "P · Производительные"),
-            (CoreKind::Efficiency, t.green, "E · Эффективные"),
+            (CoreKind::Performance, t.blue, tr("P · Производительные")),
+            (CoreKind::Efficiency, t.green, tr("E · Эффективные")),
         ] {
             let w = c.measure(label, 12, false) + 32;
             let b = legend.with_x(x, w - 5);
             let tip = if filter == kind {
-                "Показать все ядра".into()
+                tr("Показать все ядра").into()
             } else {
-                format!("Только {}-ядра", kind.label())
+                tasker::local_format!("Только {}-ядра", "{} cores only", kind.label())
             };
             let hot = self.hit(b, Cmd::Plot(PlotOp::CoreFilter(kind)), tip);
             if filter == kind || hot {
@@ -147,8 +148,9 @@ fn core_label(c: &mut Canvas, b: Rect, cpu: &linux::Cpu, hybrid: bool) -> String
     if head.w > c.measure(&short, 11, true) + 46 {
         c.right(head, &percent(cpu.usage), 11, t.text);
     }
-    format!(
+    tasker::local_format!(
         "{}    {}    {}    Ядро {}",
+        "{}    {}    {}    Core {}",
         name,
         percent(cpu.usage),
         frequency(cpu.mhz),

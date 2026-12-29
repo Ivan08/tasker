@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn socket_list(
@@ -12,8 +13,8 @@ impl App {
             empty(
                 c,
                 rows,
-                "Нет подходящих подключений",
-                "Проверьте фильтры, порт или имя процесса",
+                tr("Нет подходящих подключений"),
+                tr("Проверьте фильтры, порт или имя процесса"),
             );
         }
         for (offset, i) in visible.enumerate() {

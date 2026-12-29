@@ -1,4 +1,5 @@
 use super::{Connection, Protocol, SocketId, SocketState};
+use crate::lang::tr;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::{fs, io};
 pub(super) fn proc_addr(text: &str) -> Option<SocketAddr> {
@@ -70,7 +71,7 @@ pub(super) fn proc_sockets() -> io::Result<Vec<Connection>> {
         }
     }
     if !available {
-        return Err(io::Error::other("/proc/net недоступен"));
+        return Err(io::Error::other(tr("/proc/net недоступен")));
     }
     Ok(list)
 }

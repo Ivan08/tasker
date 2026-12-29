@@ -1,4 +1,5 @@
 use super::*;
+use tasker::lang::tr;
 
 impl App {
     pub(super) fn treemap(&mut self, c: &mut Canvas, area: Rect) {
@@ -23,8 +24,8 @@ impl App {
             empty(
                 c,
                 area,
-                "Пока нет данных",
-                "Дождитесь следующего обновления или измените поиск",
+                tr("Пока нет данных"),
+                tr("Дождитесь следующего обновления или измените поиск"),
             );
             return;
         }

@@ -6,7 +6,7 @@
 
 [![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Descargar Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Versiones](https://github.com/Ivan08/tasker/releases) · [Pruebas y mediciones](docs/quality.es.md)
 
-Identifica qué proceso consume recursos, observa cómo cambia la carga de cada dispositivo y descubre qué programa ocupa un puerto. Tasker se distribuye en **un único ejecutable de 4,11 MiB para Linux x86‑64**. Funciona con Wayland y X11 y ofrece un resumen en la terminal. La interfaz de la aplicación está en ruso.
+Identifica qué proceso consume recursos, observa cómo cambia la carga de cada dispositivo y descubre qué programa ocupa un puerto. Tasker se distribuye en **un único ejecutable de 4,11 MiB para Linux x86‑64**. Funciona con Wayland y X11 y ofrece un resumen en la terminal. La versión 0.2.2 está en ruso. La rama main también ofrece una interfaz en inglés.
 
 ![Vista general con gráficas de CPU, memoria, GPU, discos y red](docs/overview.png)
 
@@ -25,7 +25,7 @@ chmod +x tasker &&
 
 Tasker intenta usar Wayland y después X11. Para una sesión SSH o un equipo sin entorno gráfico, ejecuta `./tasker --snapshot`. El programa toma dos muestras para calcular las tasas de transferencia. Usa `./tasker --portable` para evitar que se guarden el icono y el lanzador en tu perfil.
 
-El ejecutable incluye la fuente, el motor de dibujo, la gestión del teclado, los clientes de los protocolos gráficos y musl. No hace falta instalar Rust, GTK, Qt, Xlib ni bibliotecas cliente de Wayland en el equipo de destino. La sesión de escritorio proporciona el servidor gráfico. Tasker lee `/proc`, `/sys`, netlink y las interfaces disponibles de los controladores. No ejecuta comandos auxiliares ni solicita privilegios de administrador.
+El ejecutable incluye la fuente, el motor de dibujo, la gestión del teclado, los clientes de los protocolos gráficos y musl. No hace falta instalar Rust, GTK, Qt, Xlib ni bibliotecas cliente de Wayland en el equipo de destino. La sesión de escritorio proporciona el servidor gráfico. Tasker lee `/proc`, `/sys`, netlink y las interfaces disponibles de los controladores. La monitorización no requiere comandos externos. Tasker no solicita privilegios de administrador.
 
 ## Procesos · Процессы
 
@@ -99,9 +99,21 @@ Si netlink está restringido, Tasker utiliza `/proc/net` con menos métricas. Ce
 | Reducir, ampliar o restablecer la escala | `Ctrl+−`, `Ctrl++`, `Ctrl+0` |
 | Ayuda, cerrar el diálogo o borrar la búsqueda, salir | `F1`, `Esc`, `Ctrl+Q` |
 
-Haz clic en el logotipo, el título o un espacio libre de la barra superior para maximizar o restaurar la ventana. Arrastra la barra para moverla. El tema, las columnas y las filas fijadas se conservan durante la sesión.
+Haz clic en el logotipo, el título o un espacio libre de la barra superior para maximizar o restaurar la ventana. Arrastra la barra para moverla. Las filas fijadas se conservan durante la sesión.
+
+
+### Novedades de la rama main
+
+En **⋯** puedes cambiar el idioma, el tema y la combinación de colores. Al cerrar la ventana se guardan estas preferencias, la escala, el intervalo, el tamaño, las columnas, la visibilidad de la ruta y el orden de ambas tablas en `$XDG_CONFIG_HOME/tasker/settings` (normalmente `~/.config/tasker/settings`). Los argumentos tienen prioridad. Con `--portable` no se leen ni se guardan preferencias.
+
+- **Procesos**. Busca con `cpu:>50`, `ram:>1G`, `user:root` o `state:zombie`. Los espacios combinan condiciones y `|` separa alternativas. CPU mide el porcentaje del sistema y RAM indica RSS con sufijos binarios.
+- **Inicio automático**. Desactiva entradas XDG y revierte los cambios para el próximo inicio de sesión sin modificar archivos del sistema.
+- **Servicios del sistema y del usuario**. Consulta los servicios cargados por systemd y hasta 60 errores recientes. Confirma el inicio, la parada o el reinicio y pulsa F5 para actualizar. Se utilizan `/usr/bin/systemctl` y `/usr/bin/journalctl` con tus permisos actuales.
+- **Minimonitor**. Muestra CPU, RAM, GPU y red en una ventana independiente. Esc la cierra. Utiliza preferentemente X11 o XWayland para mantenerse encima de otras ventanas. Con `--mini --backend wayland` usa las reglas del escritorio.
 
 ```sh
+./tasker --mini
+./tasker --lang en --palette 1
 ./tasker --page performance --interval 500
 ./tasker --page connections --light --scale 1.25
 ./tasker --backend x11 --portable
