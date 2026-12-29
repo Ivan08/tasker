@@ -123,6 +123,7 @@ pub(super) enum ExtraOp {
     Mini,
     Palette(usize),
     Settings,
+    About(about::Op),
     Language(bool),
     Filter(management::Filter),
     CopyExecutable(String),

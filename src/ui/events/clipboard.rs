@@ -7,6 +7,7 @@ impl App {
             CopyKind::Inspect => match &self.dialog {
                 Some(Dialog::Inspect(dialog)) => dialog.copy_text(),
                 Some(Dialog::Report { lines, .. }) => lines.join("\n"),
+                Some(Dialog::Info(InfoPage::About)) => about::copy_text(),
                 _ => String::new(),
             },
 

@@ -23,7 +23,7 @@ impl App {
             }
             Dialog::Settings => self.settings_panel(c, r, body),
             Dialog::Change(job) => self.change_prompt(c, r, body, job),
-            Dialog::Help => self.help(c, r, body),
+            Dialog::Info(page) => self.info_page(c, r, body, *page),
             Dialog::Action {
                 description,
                 action,
@@ -60,7 +60,7 @@ impl App {
             ),
             Dialog::Settings => (584, 402, tr("Настройки")),
             Dialog::Change(job) => (580, 246, job.scope.label()),
-            Dialog::Help => (600, 557, tr("Горячие клавиши")),
+            Dialog::Info(page) => page.layout(),
         };
         let w = w.min(self.size.w - 42);
         let h = h.min(self.size.h - 38);
@@ -197,6 +197,13 @@ impl App {
         self.scrollbar(c, Scroll::Inspect);
     }
 
+    fn info_page(&mut self, c: &mut Canvas, r: Rect, body: Rect, page: InfoPage) {
+        match page {
+            InfoPage::Help => self.help(c, r, body),
+            InfoPage::About => self.about(c, r, body),
+        }
+    }
+
     fn help(&mut self, c: &mut Canvas, r: Rect, body: Rect) {
         let t = c.t;
         let shortcuts = [
@@ -251,6 +258,15 @@ impl App {
                 b,
                 Control::new(button, Cmd::Dialog(DialogOp::Confirm)).active(true),
             );
+        }
+    }
+}
+
+impl InfoPage {
+    fn layout(self) -> (i32, i32, &'static str) {
+        match self {
+            Self::Help => (600, 557, tr("Горячие клавиши")),
+            Self::About => (470, 296, tr("О приложении")),
         }
     }
 }

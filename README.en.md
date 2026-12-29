@@ -131,6 +131,8 @@ In **Startup**, select **Disabled** and search by name, ID or path. If you disab
 
 Click the sliders next to **⋯** or select **⋯ → Settings**. Theme, color scheme, language and interval changes take effect immediately. The dialog stays open between changes. Click Done or press Esc to close it. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
 
+Find the version, GitHub link and author's site in **⋯ → About**. Click a link to open it in your browser or press `Ctrl+C` to copy the details.
+
 ## Controls
 
 | Action | Keys |

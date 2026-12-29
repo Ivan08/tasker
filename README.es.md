@@ -131,6 +131,8 @@ En **Startup**, selecciona **Disabled** y busca por nombre, identificador o ruta
 
 Pulsa el botón de ajustes junto a **⋯** o elige **⋯ → Settings**. El tema, los colores, el idioma y el intervalo cambian al instante. La ventana sigue abierta hasta que pulses Done o Esc. Al cerrar la ventana se guardan estas preferencias, la escala, el intervalo, el tamaño, las columnas, la visibilidad de la ruta y el orden de ambas tablas en `$XDG_CONFIG_HOME/tasker/settings` (normalmente `~/.config/tasker/settings`). Los argumentos tienen prioridad. Con `--portable` no se leen ni se guardan preferencias.
 
+La versión, el enlace a GitHub y el sitio del autor están en **⋯ → About**. Haz clic en un enlace para abrirlo en el navegador o pulsa `Ctrl+C` para copiar los datos.
+
 ## Controles
 
 | Acción | Teclas |

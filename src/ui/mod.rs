@@ -1,5 +1,6 @@
 use crate::work::{Outcome, Work};
 use tasker::lang::tr;
+mod about;
 mod canvas;
 mod charts;
 mod commands;
@@ -218,7 +219,13 @@ struct Popup {
     width: i32,
     focus: Option<usize>,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum InfoPage {
+    Help,
+    About,
+}
 enum Dialog {
+    Info(InfoPage),
     Settings,
     Change(crate::manager::Request),
     Action {
@@ -241,7 +248,6 @@ enum Dialog {
         lines: Vec<String>,
     },
     Disconnect(Connection),
-    Help,
 }
 struct Click {
     at: Instant,

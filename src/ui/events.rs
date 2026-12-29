@@ -37,7 +37,7 @@ impl App {
             WindowOp::Page(page) => self.go(page),
             WindowOp::Extra(op) => self.extra_command(op),
             WindowOp::Light => self.light = !self.light,
-            WindowOp::Help => self.dialog = Some(Dialog::Help),
+            WindowOp::Help => self.dialog = Some(Dialog::Info(InfoPage::Help)),
             WindowOp::Menu(kind) => {
                 self.open_menu(kind, self.input.pointer.0, self.input.pointer.1)
             }
@@ -168,6 +168,7 @@ impl App {
             ExtraOp::Mini => self.launch_mini(),
             ExtraOp::Palette(n) => self.palette(n),
             ExtraOp::Settings => self.dialog = Some(Dialog::Settings),
+            ExtraOp::About(op) => self.about_command(op),
             ExtraOp::Language(en) => {
                 tasker::lang::set(en);
                 self.rebuild();

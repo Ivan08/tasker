@@ -130,10 +130,7 @@ impl App {
         if self.page == Page::Processes {
             self.process_options(&mut out);
         }
-        out.push(Item::sep());
-        out.push(
-            Item::new(tr("Горячие клавиши   F1"), Cmd::Window(WindowOp::Help)).icon(Icon::Keyboard),
-        );
+        out.extend(about::menu_items());
         (297, out)
     }
     fn process_options(&self, out: &mut Vec<Item>) {

@@ -2,6 +2,7 @@
 //! discarded here. No process signal or socket destruction is performed.
 use super::*;
 
+mod about;
 mod submenus;
 
 pub(super) fn app_for(page: Page) -> App {
@@ -65,8 +66,9 @@ fn interval_menu_keyboard_and_modal_focus() {
     click(&mut app, Cmd::Window(WindowOp::Menu(MenuKind::Options)));
     overlay(&mut app);
     press_key(&mut app, k::Up);
+    press_key(&mut app, k::Up);
     press_key(&mut app, k::Return);
-    assert!(matches!(app.dialog, Some(Dialog::Help)));
+    assert!(matches!(app.dialog, Some(Dialog::Info(InfoPage::Help))));
     overlay(&mut app);
     ctrl(&mut app, 4);
     assert_eq!(app.page, Page::Processes);
