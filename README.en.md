@@ -4,18 +4,31 @@
 
 [Русский](README.md) · **English** · [Español](README.es.md)
 
-[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Download Tasker 0.2.2](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker) · [Releases](https://github.com/Ivan08/tasker/releases) · [Tests and benchmarks](docs/quality.en.md)
+[![Linux CI](https://github.com/Ivan08/tasker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan08/tasker/actions/workflows/ci.yml) &nbsp; [Download Tasker](https://github.com/Ivan08/tasker/releases/latest/download/tasker)
 
-Find the process using your CPU or GPU, watch device usage change over time and see which program owns a port. Tasker ships as **one 4.11 MiB executable for Linux x86‑64**. It supports Wayland, X11 and a terminal snapshot. Version 0.2.2 has a Russian interface. Builds from main also support English.
+Tasker is a task manager for **Linux x86‑64**. Find processes using system resources or network ports, manage systemd services and control which programs start at login. The interface supports English and Russian.
 
 ![Overview with CPU, memory, GPU, disk and network charts](docs/overview.png)
 
 ## Quick start
 
-Download [`tasker`](https://github.com/Ivan08/tasker/releases/download/v0.2.2/tasker), make it executable with `chmod +x tasker` and run `./tasker`. To download and verify the SHA‑256 checksum, run the following in an empty directory.
+Build Tasker from source to use all the features described here. Building requires Rust 1.95 or later with Cargo, the musl target, GNU Make and standard Linux tools including binutils. [Cargo.lock](Cargo.lock) pins package versions. The [Cargo configuration](.cargo/config.toml) selects `rust-lld`.
 
 ```sh
-url=https://github.com/Ivan08/tasker/releases/download/v0.2.2
+git clone https://github.com/Ivan08/tasker.git
+cd tasker
+rustup target add x86_64-unknown-linux-musl
+make
+cd dist
+./tasker
+```
+
+### Prebuilt executable
+
+Download [`tasker`](https://github.com/Ivan08/tasker/releases/latest/download/tasker), make it executable with `chmod +x tasker` and run `./tasker`. To download and verify the SHA‑256 checksum, run the following in an empty directory.
+
+```sh
+url=https://github.com/Ivan08/tasker/releases/latest/download
 curl -fLO "$url/tasker" &&
 curl -fLO "$url/SHA256SUMS" &&
 sha256sum --check SHA256SUMS &&
@@ -33,6 +46,7 @@ Click a row to see current CPU, RSS, disk I/O, TCP traffic, GPU usage and GPU me
 
 ![Process list with live FFmpeg metrics in the sidebar](docs/processes.png)
 
+- **Process search** supports `cpu:>50`, `ram:>1G`, `user:root` and `state:zombie`. Spaces combine conditions and `|` separates alternatives. CPU is a percentage of system capacity. RAM is RSS with binary K, M, G and T suffixes.
 - Switch between a list, a process tree, groups by application or user, and a CPU or memory treemap.
 - Sort, pin rows, choose columns and select multiple processes. Hovering temporarily holds the row order while values continue to update. You can change this in the “⋯” menu.
 - Use the context menu to change nice values and CPU affinity, suspend or resume execution, or terminate a process or tree. Tasker asks for confirmation. Sending signals requires `pidfd_open` support and permission to control the target process.
@@ -69,10 +83,14 @@ A minimized window keeps device and selected process history without drawing, at
 - Each GPU has Overview, Sensors and Processes tabs. Available readings depend on the driver and may include utilization, VRAM, clocks, temperature, power, video encoding and decoding, fan speed and PCIe data. Click a GPU client to jump to its process.
 - **NVIDIA**. Tasker reads [RUSD telemetry](https://github.com/NVIDIA/open-gpu-kernel-modules/blob/595.112.07/src/common/sdk/nvidia/inc/class/cl00de.h) without NVML or `nvidia-smi`. Pink shows the busiest available engine and blue shows the percentage of VRAM in use. NVENC can be busy while the graphics engine is idle. Tasker estimates per-process utilization from the latest batch of driver samples. The value can repeat when Tasker polls faster than the driver updates the batch. Unknown formats are skipped.
 - **Intel and AMD**. Tasker uses sysfs, hwmon and [DRM statistics](https://docs.kernel.org/gpu/drm-usage-stats.html). On i915, “Вне RC6” measures time outside deep sleep. “Макс. по DRM” shows the busiest engine across visible clients. Shared buffers may count more than once. Integrated graphics can use system RAM.
-- The process table shows the maximum available activity across engines and GPUs and sums GPU memory. Cards marked `suspended` are skipped. Hardware testing covered Intel Iris Xe and NVIDIA GeForce RTX 3080 Ti Laptop with driver 595.112.07. AMD coverage uses fixtures.
+- The process table shows the maximum available activity across engines and GPUs and sums GPU memory. Cards marked `suspended` are skipped.
 - NVMe SMART data is read on demand. The kernel may restrict controller access. Other disk metrics remain available independently.
 
 </details>
+
+### Mini monitor
+
+Run `./tasker --mini`. The window shows CPU, RAM, GPU and network usage. Press Esc to close. It prefers X11 or XWayland for always-on-top support. With `--mini --backend wayland`, use the desktop’s window rules.
 
 ## Connections · Подключения
 
@@ -83,6 +101,31 @@ Search by port number or use `port:443`. Click the folder button to show the **e
 Tasker maps sockets to owners through accessible file descriptors. A new owner may appear after a delay. Shared sockets show the available owner paths. A dash means the metric is unavailable. Per-process TCP rates cover sockets with one visible owner and accessible counters. UDP traffic is excluded and short connections can fall between samples.
 
 If netlink is restricted, Tasker falls back to `/proc/net` with fewer metrics. Closing an established TCP connection requires `SOCK_DESTROY` support and `CAP_NET_ADMIN`.
+
+## Services and startup
+
+Open **Services** (`Ctrl+4`). Click a tab or use the left and right arrows outside the search field.
+
+- **Startup** lists XDG autostart entries. Disable or restore an entry for your next login without editing system files.
+- **System services and user services** list loaded systemd services. Type to filter, confirm start, stop or restart, and press F5 to refresh after dispatch. Errors shows up to 60 recent errors. These features use `/usr/bin/systemctl` and `/usr/bin/journalctl` with your current permissions.
+
+Click the executable path to copy it. Tasker reads `Exec` for startup entries and `ExecStart` for services, omitting arguments. It may show an interpreter or launcher. If no path is available, it shows the program name or “—”.
+
+**Find a failed service**
+
+1. Choose **System services** or **User services** depending on which manager starts the service.
+2. Select **All states → Failed**. To narrow the list, press `Ctrl+F` and enter part of a name, unit ID or executable path, such as `/usr/bin/`. Search ignores case.
+3. Open **Errors** for the service. After a restart, press `F5`. If the service disappears from the filtered list, switch back to **All states** to check its new state.
+
+Counts reflect the search text. The categories overlap because **Active** includes both **Running** (`active · running`) and **Active (exited)** (`active · exited`). Choose **Other states** to find services that are starting up (`activating`).
+
+**Find a disabled startup program**
+
+In **Startup**, select **Disabled** and search by name, ID or path. If you disabled the entry in Tasker, you can restore it for your next login.
+
+## Settings
+
+Click the sliders next to **⋯** or select **⋯ → Settings**. Theme, color scheme, language and interval changes take effect immediately. The dialog stays open between changes. Click Done or press Esc to close it. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
 
 ## Controls
 
@@ -101,29 +144,7 @@ If netlink is restricted, Tasker falls back to `/proc/net` with fewer metrics. C
 
 Click the logo, title or empty title bar space to maximize or restore the window. Drag to move it. Pins last for the current session.
 
-
-### New in builds from main
-
-Click the sliders next to **⋯** or select **⋯ → Settings**. Theme, color scheme, language and interval changes take effect immediately. The dialog stays open between changes. Click Done or press Esc to close it. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
-
-Open **Services** (`Ctrl+4`). Click a tab or use the left and right arrows outside the search field.
-
-**Find a failed service**
-
-1. Choose **System services** or **User services** depending on which manager starts the service.
-2. Select **All states → Failed**. To narrow the list, press `Ctrl+F` and enter part of a name, unit ID or executable path, such as `/usr/bin/`. Search ignores case.
-3. Open **Errors** for the service. After a restart, press `F5`. If the service disappears from the filtered list, switch back to **All states** to check its new state.
-
-Counts reflect the search text. The categories overlap because **Active** includes both **Running** (`active · running`) and **Active (exited)** (`active · exited`). Choose **Other states** to find services that are starting up (`activating`).
-
-**Find a disabled startup program**. In **Startup**, select **Disabled** and search by name, ID or path. If you disabled the entry in Tasker, you can restore it for your next login.
-
-Click the executable path to copy it. Tasker reads `Exec` for startup entries and `ExecStart` for services, omitting arguments. It may show an interpreter or launcher. If no path is available, it shows the program name or “—”.
-
-- **Process search** supports `cpu:>50`, `ram:>1G`, `user:root` and `state:zombie`. Spaces combine conditions and `|` separates alternatives. CPU is a percentage of system capacity. RAM is RSS with binary K, M, G and T suffixes.
-- **Startup** lists XDG autostart entries. Disable or restore an entry for your next login without editing system files.
-- **System services and user services** list loaded systemd services. Type to filter, confirm start, stop or restart, and press F5 to refresh after dispatch. Errors shows up to 60 recent errors. These features use `/usr/bin/systemctl` and `/usr/bin/journalctl` with your current permissions.
-- **Mini monitor** opens a separate CPU, RAM, GPU and network window. Press Esc to close. It prefers X11 or XWayland for always-on-top support. With `--mini --backend wayland`, use the desktop’s window rules.
+## Command-line options
 
 ```sh
 ./tasker --page services
@@ -139,23 +160,15 @@ Click the executable path to copy it. Tasker reads `Exec` for startup entries an
 
 The `--page` values are `processes`, `performance`, `connections` and `services`. Choose an interval of 500, 1000, 2000 or 5000 ms, a scale from 0.7 to 2.0 and a backend of `auto`, `wayland` or `x11`.
 
-## Build, install and update
+## Build and installation
 
-Building requires Rust 1.95 or later with Cargo, the musl target, GNU Make and standard Linux tools including binutils. [Cargo.lock](Cargo.lock) pins package versions. The [Cargo configuration](.cargo/config.toml) selects `rust-lld`.
-
-```sh
-git clone https://github.com/Ivan08/tasker.git
-cd tasker
-rustup target add x86_64-unknown-linux-musl
-make
-make install
-```
+Run these commands from the repository root. Use `make install` to install Tasker for your account.
 
 | Command | Result |
 | --- | --- |
 | `make` or `make package` | Build, verify and package `dist/tasker` and `dist/SHA256SUMS` |
 | `make build`, `make run`, `make snapshot` | Build a release, launch the GUI or print a snapshot |
-| `make install` | Install or update under `~/.local` with a launcher and icon |
+| `make install` | Install under `~/.local` with a launcher and icon |
 | `make install-bin` | Install an existing `dist/tasker` without compiling |
 | `make uninstall` | Remove the installed program, launcher and icon |
 | [`make codefactor`](CONTRIBUTING.md) | Check all Rust sources and tests locally |
@@ -164,7 +177,7 @@ make install
 | `make clean` | Remove build outputs, local reports and package files. The installed copy stays in place |
 | `make help` | List all targets, including tests, coverage and benchmarks |
 
-After updating the source, run `make install` again. Cargo rebuilds changed inputs. Identical files retain their timestamps. The new executable replaces the old one atomically and takes effect on the next launch. If `~/.local/bin` is outside your `PATH`, run `~/.local/bin/tasker` or open Tasker from the applications menu.
+If `~/.local/bin` is outside your `PATH`, run `~/.local/bin/tasker` or open Tasker from the applications menu.
 
 For all users, run `make install PREFIX=/usr/local SUDO=sudo`. Only the file installation step needs elevated privileges. Use `make uninstall PREFIX=/usr/local SUDO=sudo` to remove it. To stage a package, use `make install PREFIX=/usr DESTDIR="$PWD/stage"`.
 
@@ -174,9 +187,5 @@ For all users, run `make install PREFIX=/usr/local SUDO=sudo`. Only the file ins
 On X11 the window provides five icon sizes. On Wayland, Tasker uses [xdg-toplevel-icon-v1](https://wayland.app/protocols/xdg-toplevel-icon-v1). On GNOME and Wayland desktops without this protocol, a normal launch can create the hidden entry `applications/org.tasker.Tasker.desktop` and icon `icons/hicolor/scalable/apps/org.tasker.Tasker.svg` under `$XDG_DATA_HOME` or `~/.local/share`. Existing custom files are preserved. GNOME may take a moment to refresh the icon. Pass `--portable` to skip writing both files.
 
 </details>
-
-## Release checks
-
-For **0.2.2**, 70 standard tests and 2 additional tests in QEMU passed. The local run reached **85.49% line coverage**. The [quality report](docs/quality.en.md) includes methods, size, SHA‑256, CPU and RSS readings, stability results and limitations. [GitHub Actions](https://github.com/Ivan08/tasker/actions) provides HTML and LCOV reports for tested changes.
 
 [Report a bug or suggest a change](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md)
