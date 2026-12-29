@@ -109,7 +109,7 @@ impl App {
             if hot {
                 c.round(row, 5, t.hover);
             }
-            paint_item(c, row, item, opens_left(area));
+            paint_item(c, row, item);
         }
         self.scrollbar(c, id);
     }
@@ -132,7 +132,7 @@ fn opens_left(area: Rect) -> bool {
     area.x >= 9 + SUBMENU_WIDTH
 }
 
-fn paint_item(c: &mut Canvas, row: Rect, item: &Item, left: bool) {
+fn paint_item(c: &mut Canvas, row: Rect, item: &Item) {
     let t = c.t;
     let color = if item.danger {
         t.red
@@ -142,14 +142,8 @@ fn paint_item(c: &mut Canvas, row: Rect, item: &Item, left: bool) {
         t.text
     };
     let nested = matches!(item.cmd, Cmd::Window(WindowOp::Menu(_)));
-    let (leading, trailing) = (row.x + 8, row.right() - 24);
-    let (icon_x, arrow_x) = if nested && left {
-        (trailing, leading)
-    } else {
-        (leading, trailing)
-    };
     if let Some(icon) = item.icon.or(item.selected.then_some(Icon::Check)) {
-        c.icon(icon, rect(icon_x, row.mid() - 8, 16, 16), color);
+        c.icon(icon, rect(row.x + 8, row.mid() - 8, 16, 16), color);
     }
     c.left(
         rect(
@@ -164,8 +158,8 @@ fn paint_item(c: &mut Canvas, row: Rect, item: &Item, left: bool) {
     );
     if nested {
         c.icon(
-            if left { Icon::Left } else { Icon::Right },
-            rect(arrow_x + 1, row.mid() - 7, 14, 14),
+            Icon::Right,
+            rect(row.right() - 22, row.mid() - 7, 14, 14),
             t.muted,
         );
     }
