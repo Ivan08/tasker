@@ -12,7 +12,11 @@ fn management_requires_confirmation_at_both_sizes() {
                 id: "test.service".into(),
                 name: "test.service".into(),
                 detail: "Example".into(),
-                status: "active".into(),
+                status: crate::manager::Status::Service {
+                    active: "active".into(),
+                    sub: "running".into(),
+                },
+                executable: "/opt/app".into(),
                 actions: &[Change::Start, Change::Stop, Change::Restart, Change::Log],
             }],
         });
@@ -99,4 +103,60 @@ fn switching_services_ignores_late_results() {
     click(&mut app, extra(ExtraOp::Manage(Scope::User)));
     assert_eq!(app.views.services.scope, Scope::User);
     assert!(app.views.services.reload);
+}
+
+#[test]
+fn service_filter_and_path_search_work_together() {
+    use crate::manager::Scope;
+    use crate::ui::management::Filter;
+    let mut app = startup_fixture();
+    app.execute(Cmd::Control(ControlOp::Search));
+    app.paste("/OPT");
+    paint(&mut app, 740, 495, 1.);
+    click(
+        &mut app,
+        Cmd::Window(WindowOp::Menu(MenuKind::ServiceFilter)),
+    );
+    let mut pixels = vec![0; 740 * 495 * 4];
+    app.paint(&mut pixels, 740, 495, 1.);
+    click(&mut app, extra(ExtraOp::Filter(Filter::Disabled)));
+    for (w, h) in [(740, 495), (1360, 850)] {
+        paint(&mut app, w, h, 1.);
+        assert_eq!(
+            app.hits
+                .iter()
+                .filter(|hit| matches!(
+                    hit.cmd,
+                    Cmd::Window(WindowOp::Extra(ExtraOp::CopyExecutable(_)))
+                ))
+                .count(),
+            1
+        );
+        click(&mut app, extra(ExtraOp::CopyExecutable("/opt/demo".into())));
+        assert!(matches!(app.out.pop(),Some(WindowCmd::Copy(path)) if path=="/opt/demo"));
+    }
+    app.switch_scope(Scope::System);
+    assert_eq!(app.views.services.filter, Filter::All);
+}
+
+fn startup_fixture() -> App {
+    use crate::manager::{Entry, List, Scope, Status};
+    let mut app = app_for(Page::Services);
+    let entries = ["/bin/demo", "/opt/demo", "/opt/tool"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, path)| Entry {
+            id: format!("{i}.desktop"),
+            name: format!("Item {i}"),
+            detail: String::new(),
+            status: Status::Startup { disabled: i != 2 },
+            executable: path.into(),
+            actions: &[],
+        })
+        .collect();
+    app.show_services(List {
+        scope: Scope::Startup,
+        entries,
+    });
+    app
 }

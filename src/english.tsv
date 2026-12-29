@@ -19,6 +19,7 @@ ram память swap	ram memory swap
 Адрес PCI	PCI address
 Активно	Active
 Активное время	Active time
+Активные	Active
 Без связи · UDP	Unconnected · UDP
 Будет отправлен SIGTERM. Несохранённые данные могут быть потеряны.	SIGTERM will be sent. Unsaved data may be lost.
 Буфер обмена недоступен	Clipboard unavailable
@@ -92,6 +93,7 @@ ram память swap	ram memory swap
 Драйвер	Driver
 Драйвер пока не передал данные датчиков	No sensor data from the driver yet
 Ждёт I/O	I/O wait
+Завершившие работу	Active (exited)
 Завершить	End
 Завершить    Delete	End    Delete
 Завершить дерево	End tree
@@ -125,6 +127,7 @@ ram память swap	ram memory swap
 Изменить приоритет	Change priority
 Израсходовано ресурса	Percentage used
 Имя	Name
+Имя или путь	Name or path
 Интервал обновления	Update interval
 Интерфейс	Interface
 Используется	In use
@@ -158,6 +161,7 @@ ram память swap	ram memory swap
 Настройка применяется ко всем потокам	Applies to all threads
 Настройки	Settings
 Не заряжается	Not charging
+Неактивные	Inactive
 Недостаточно прав для сброса TCP · требуется CAP_NET_ADMIN	Insufficient permissions to reset TCP · requires CAP_NET_ADMIN
 Неполный ответ INET_DIAG	Incomplete INET_DIAG reply
 Нет	No
@@ -229,7 +233,6 @@ ram память swap	ram memory swap
 Подробнее	Details
 Подробнее    Enter	Details    Enter
 Поиск · Ctrl+F	Search · Ctrl+F
-Поиск по имени	Search by name
 Поиск по имени, PID, пути или владельцу	Search by name, PID, path or owner
 Поиск устройств	Search devices
 Поиск, несколько значений через |	Search, separate alternatives with |
@@ -272,11 +275,13 @@ ram память swap	ram memory swap
 Процессы GPU	GPU processes
 Процессы не найдены	No processes found
 Прочее	Other
+Прочие состояния	Other states
 Прочитано	Read
 Путь к процессу	Process path
 Путь к процессу, который держит порт	Path of the process using the port
 Путь к файлу	File path
 Работает	Running
+Работающие	Running
 Развернуть или восстановить	Maximize or restore
 Разрешено	Allowed
 Разряжается	Discharging
@@ -290,6 +295,7 @@ ram память swap	ram memory swap
 Рендер	Render
 Рендер · DRM	Render · DRM
 Родитель	Parent
+С ошибкой	Failed
 Самый загруженный движок	Busiest engine
 Сведения или переход к процессу	Details or go to process
 Сведения о системе или процессе	System or process details

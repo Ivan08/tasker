@@ -1,11 +1,14 @@
+mod filter;
 use super::*;
 use crate::manager::{Action as Change, Entry, List, Request as Job, Scope};
+pub(super) use filter::Filter;
 use tasker::lang::tr;
 
 const SCOPES: [Scope; 3] = [Scope::Startup, Scope::System, Scope::User];
 pub(super) struct Services {
     pub scope: Scope,
     pub query: String,
+    pub filter: Filter,
     pub reload: bool,
     pub loading: Option<u64>,
     list: Option<List>,
@@ -16,6 +19,7 @@ impl Default for Services {
         Self {
             scope: Scope::Startup,
             query: String::new(),
+            filter: Filter::All,
             reload: true,
             loading: None,
             list: None,
@@ -124,12 +128,7 @@ impl App {
             );
             x += width + 7;
         }
-        let refresh = rect(r.right() - 137, r.y, 137, r.h);
-        self.button(
-            c,
-            refresh,
-            Control::new(tr("Обновить · F5"), Cmd::Control(ControlOp::Refresh)),
-        );
+        self.service_tools(c, r.with_x(x, r.right() - x));
     }
     fn manager_panel(&mut self, c: &mut Canvas, area: Rect, list: &List) {
         let t = c.t;
@@ -137,14 +136,10 @@ impl App {
         let rows: Vec<_> = list
             .entries
             .iter()
-            .filter(|e| {
-                query.is_empty()
-                    || e.name.to_lowercase().contains(&query)
-                    || e.id.to_lowercase().contains(&query)
-            })
+            .filter(|e| self.views.services.filter.matches(&e.status) && e.matches(&query))
             .collect();
 
-        let step = 54;
+        let step = if area.w >= 940 { 54 } else { 68 };
         let start = self.scroll_range(
             Scroll::Services,
             area,
@@ -178,29 +173,53 @@ impl App {
             x -= w + 6;
             self.button(
                 c,
-                rect(x, row.y + 10, w, 31),
+                rect(x, row.mid() - 15, w, 31),
                 Control::new(
                     op.label(),
                     Cmd::Window(WindowOp::Extra(ExtraOp::ManageAction(op, e.id.clone()))),
                 ),
             );
         }
-        let name = rect(row.x + 9, row.y + 3, x - row.x - 17, 23);
-        c.strong(name, &e.name, 14, t.text);
-        let color = if e.status.starts_with("failed") {
+        let content = rect(row.x + 9, row.y + 3, x - row.x - 17, row.h - 6);
+        self.service_details(c, content, e);
+    }
+    fn service_details(&mut self, c: &mut Canvas, content: Rect, e: &Entry) {
+        let t = c.t;
+        let (info, program) = if content.h > 50 {
+            (content, content.with_y(content.y + 40, 19))
+        } else {
+            let width = (content.w * 45 / 100).min(410);
+            (
+                content.with_x(content.x, width - 8),
+                rect(content.x + width, content.y, content.w - width, content.h),
+            )
+        };
+        c.strong(info.with_y(info.y, 22), &e.name, 14, t.text);
+        let mut status = e.status.label();
+        if e.name != e.id {
+            status.push_str(" · ");
+            status.push_str(&e.id);
+        }
+        let color = if Filter::Failed.matches(&e.status) {
             t.red
         } else {
             t.muted
         };
-        c.left(
-            name.with_y(row.y + 25, 22),
-            &if e.name == e.id {
-                e.status.clone()
-            } else {
-                format!("{} · {}", e.status, e.id)
-            },
-            12,
-            color,
+        c.left(info.with_y(info.y + 21, 20), &status, 12, color);
+        self.executable(c, program, &e.executable);
+    }
+    fn executable(&mut self, c: &mut Canvas, r: Rect, path: &str) {
+        if path.is_empty() {
+            c.left(r, NA, 12, c.t.muted);
+            return;
+        }
+        let hot = self.hit(
+            r,
+            Cmd::Window(WindowOp::Extra(ExtraOp::CopyExecutable(path.to_owned()))),
+            format!("{} · {path}", tr("Скопировать путь")),
         );
+        let color = if hot { c.t.accent } else { c.t.label };
+        c.icon(Icon::Copy, rect(r.x, r.mid() - 7, 14, 14), color);
+        c.left(r.with_x(r.x + 20, r.w - 20), path, 12, color);
     }
 }

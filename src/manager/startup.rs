@@ -5,7 +5,7 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
 };
-use tasker::lang::tr;
+mod executable;
 
 mod override_file;
 use override_file::change;
@@ -77,17 +77,14 @@ fn entry(id: String, files: &[PathBuf], base: &Path) -> Option<Entry> {
     } else {
         &[Action::Disable]
     };
-    let status = if disabled {
-        tr("Отключено")
-    } else {
-        tr("Разрешено")
-    };
-    let detail = format!("{} · {}", path.display(), field(info, "Exec").unwrap_or(""));
     Some(Entry {
         id,
         name,
-        status: status.into(),
-        detail,
+        status: Status::Startup { disabled },
+        detail: path.display().to_string(),
+        executable: field(info, "Exec")
+            .map(executable::program)
+            .unwrap_or_default(),
         actions,
     })
 }

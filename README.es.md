@@ -106,7 +106,9 @@ Haz clic en el logotipo, el título o un espacio libre de la barra superior para
 
 Pulsa el botón de ajustes junto a **⋯** o elige **⋯ → Settings**. El tema, los colores, el idioma y el intervalo cambian al instante. La ventana sigue abierta hasta que pulses Done o Esc. Al cerrar la ventana se guardan estas preferencias, la escala, el intervalo, el tamaño, las columnas, la visibilidad de la ruta y el orden de ambas tablas en `$XDG_CONFIG_HOME/tasker/settings` (normalmente `~/.config/tasker/settings`). Los argumentos tienen prioridad. Con `--portable` no se leen ni se guardan preferencias.
 
-La pestaña **Services** (`Ctrl+4`) reúne el inicio automático, los servicios del sistema y los del usuario. Cambia de pestaña con el ratón o con las flechas fuera del buscador. Pulsa Ctrl+F para buscar por nombre.
+La pestaña **Services** (`Ctrl+4`) reúne el inicio automático, los servicios del sistema y los del usuario. Cambia de pestaña con el ratón o con las flechas fuera del buscador. Pulsa Ctrl+F para buscar por nombre o ruta del ejecutable. El filtro de estado muestra el número de coincidencias. En el inicio automático puedes filtrar las entradas permitidas y desactivadas. Los servicios activos incluyen los que están en ejecución y los que ya terminaron con estado `active · exited`.
+
+Haz clic en la ruta para copiarla. Tasker muestra el programa de `Exec` o `ExecStart` sin argumentos. Puede aparecer un intérprete o un lanzador. Si la ruta no está disponible, aparece el nombre del programa o «—».
 
 - **Procesos**. Busca con `cpu:>50`, `ram:>1G`, `user:root` o `state:zombie`. Los espacios combinan condiciones y `|` separa alternativas. CPU mide el porcentaje del sistema y RAM indica RSS con sufijos binarios.
 - **Inicio automático**. Desactiva entradas XDG y revierte los cambios para el próximo inicio de sesión sin modificar archivos del sistema.

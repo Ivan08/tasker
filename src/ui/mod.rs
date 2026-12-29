@@ -131,6 +131,7 @@ enum GpuView {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MenuKind {
+    ServiceFilter,
     Interval,
     Options,
     Task,

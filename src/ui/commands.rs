@@ -124,6 +124,8 @@ pub(super) enum ExtraOp {
     Palette(usize),
     Settings,
     Language(bool),
+    Filter(management::Filter),
+    CopyExecutable(String),
     Manage(crate::manager::Scope),
     ManageAction(crate::manager::Action, String),
 }

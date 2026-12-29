@@ -106,7 +106,9 @@ Click the logo, title or empty title bar space to maximize or restore the window
 
 Click the sliders next to **⋯** or select **⋯ → Settings**. Theme, color scheme, language and interval changes take effect immediately. The dialog stays open between changes. Click Done or press Esc to close it. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
 
-The **Services** tab (`Ctrl+4`) contains Startup, System services and User services. Click a tab or use the left and right arrows outside the search field. Press Ctrl+F to search by name.
+The **Services** tab (`Ctrl+4`) contains Startup, System services and User services. Click a tab or use the left and right arrows outside the search field. Press Ctrl+F to search by name or executable path. The state filter counts matching entries. Startup supports allowed and disabled entries. Active services include both running and exited units.
+
+Click the executable path to copy it. Tasker reads `Exec` for startup entries and `ExecStart` for services, omitting arguments. It may show an interpreter or launcher. If no path is available, it shows the program name or “—”.
 
 - **Process search** supports `cpu:>50`, `ram:>1G`, `user:root` and `state:zombie`. Spaces combine conditions and `|` separates alternatives. CPU is a percentage of system capacity. RAM is RSS with binary K, M, G and T suffixes.
 - **Startup** lists XDG autostart entries. Disable or restore an entry for your next login without editing system files.

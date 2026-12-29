@@ -28,7 +28,7 @@ impl App {
             Socket => (264, self.socket_menu()),
             Copy => (247, copy_items()),
             Columns | View => self.task_settings(kind),
-            Protocol | State => (247, self.socket_filters(kind)),
+            Protocol | State | ServiceFilter => (247, self.filter_items(kind)),
             Device => (247, self.device_menu()),
         }
     }
@@ -154,7 +154,10 @@ impl App {
             .collect();
         (206, columns)
     }
-    fn socket_filters(&self, kind: MenuKind) -> Vec<Item> {
+    fn filter_items(&self, kind: MenuKind) -> Vec<Item> {
+        if kind == MenuKind::ServiceFilter {
+            return self.service_filters();
+        }
         if kind == MenuKind::Protocol {
             ProtoFilter::ALL
                 .into_iter()

@@ -26,6 +26,39 @@ fn run(scope: Scope, program: &str, args: &[&str]) -> io::Result<String> {
 }
 const CTL: &str = "/usr/bin/systemctl";
 pub(super) fn list(scope: Scope) -> io::Result<Vec<Entry>> {
+    // Request just the needed properties in a single call, even for inactive units.
+    let fields = "--property=Id,LoadState,ActiveState,SubState,Description,ExecStart";
+    let Ok(data) = run(scope, CTL, &["show", "--all", fields, "--", "*.service"]) else {
+        return basic_list(scope);
+    };
+    let mut entries: Vec<_> = data.split("\n\n").filter_map(unit).collect();
+    entries.sort_unstable_by(|a, b| a.id.cmp(&b.id));
+    Ok(entries)
+}
+fn unit(block: &str) -> Option<Entry> {
+    let value = |key: &str| block.lines().find_map(|s| s.strip_prefix(key));
+    let executable = block
+        .lines()
+        .filter_map(start_path)
+        .collect::<Vec<_>>()
+        .join(" · ");
+    service(
+        value("Id=")?,
+        (
+            value("LoadState=")?,
+            value("Description=").unwrap_or_default(),
+        ),
+        (value("ActiveState=")?, value("SubState=")?),
+        executable,
+    )
+}
+fn start_path(line: &str) -> Option<&str> {
+    let body = line.strip_prefix("ExecStart={ path=")?;
+    let (path, _) = body.split_once(" ; argv[]=")?;
+    Some(path)
+}
+// Older managers may not support expanding patterns with show.
+fn basic_list(scope: Scope) -> io::Result<Vec<Entry>> {
     let data = run(
         scope,
         CTL,
@@ -43,17 +76,30 @@ pub(super) fn list(scope: Scope) -> io::Result<Vec<Entry>> {
 fn parse(line: &str) -> Option<Entry> {
     let mut parts = line.split_whitespace();
     let unit = parts.next()?;
-    if !unit.ends_with(".service") {
-        return None;
-    }
+
     let load = parts.next()?;
     let state = parts.next()?;
     let sub = parts.next()?;
     let description = parts.collect::<Vec<_>>().join(" ");
+    service(unit, (load, &description), (state, sub), String::new())
+}
+fn service(
+    unit: &str,
+    (load, description): (&str, &str),
+    (state, sub): (&str, &str),
+    executable: String,
+) -> Option<Entry> {
+    if !unit.ends_with(".service") {
+        return None;
+    }
     Some(Entry {
+        executable,
         id: unit.into(),
         name: unit.into(),
-        status: format!("{state} · {sub}"),
+        status: Status::Service {
+            active: state.into(),
+            sub: sub.into(),
+        },
         detail: format!("{unit} · {load} · {description}"),
         actions: &[Action::Start, Action::Stop, Action::Restart, Action::Log],
     })
@@ -105,7 +151,19 @@ pub(super) fn journal(scope: Scope, id: &str) -> io::Result<Outcome> {
 #[test]
 fn parses_service_state() {
     let entry = parse("  web.service  loaded failed failed  Web server").unwrap();
-    assert_eq!(entry.status, "failed · failed");
+    assert_eq!(entry.status.label(), "failed · failed");
     assert!(entry.detail.contains("Web server"));
     assert!(parse("foo.socket loaded active listening").is_none());
+}
+
+#[test]
+fn start_paths_only_without_arguments() {
+    let info =
+        "Description=Job\nActiveState=active\nId=job.service\nLoadState=loaded\nSubState=exited";
+    let commands = "ExecStart={ path=/opt/My App/bin ; argv[]=/opt/My App/bin --password=secret ; }\nExecStart={ path=/bin/true ; argv[]=/bin/true ; }";
+    let entry = unit(&format!("{info}\n{commands}")).unwrap();
+    assert_eq!(entry.executable, "/opt/My App/bin · /bin/true");
+    assert!(entry.matches("my app"));
+    assert!(!entry.matches("secret"));
+    assert!(unit(info).unwrap().executable.is_empty());
 }

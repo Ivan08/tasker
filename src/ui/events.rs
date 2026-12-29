@@ -170,8 +170,15 @@ impl App {
             ExtraOp::Settings => self.dialog = Some(Dialog::Settings),
             ExtraOp::Language(en) => {
                 tasker::lang::set(en);
-                self.views.services.reload = true;
                 self.rebuild();
+            }
+            ExtraOp::Filter(filter) => {
+                self.views.services.filter = filter;
+                self.scroll.remove(&Scroll::Services);
+            }
+            ExtraOp::CopyExecutable(path) => {
+                self.out.push(WindowCmd::Copy(path));
+                self.notice(tr("Скопировано в буфер обмена"), false);
             }
             ExtraOp::Manage(scope) => self.switch_scope(scope),
             ExtraOp::ManageAction(action, id) => self.manage_action(action, id),

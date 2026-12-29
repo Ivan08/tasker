@@ -38,7 +38,8 @@ impl Action {
 pub struct Entry {
     pub id: String,
     pub name: String,
-    pub status: String,
+    pub status: Status,
+    pub executable: String,
     pub detail: String,
     pub actions: &'static [Action],
 }
@@ -49,4 +50,27 @@ pub struct List {
 pub struct Request {
     pub scope: Scope,
     pub change: Option<(Action, String)>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Status {
+    Startup { disabled: bool },
+    Service { active: String, sub: String },
+}
+impl Status {
+    pub fn label(&self) -> String {
+        match self {
+            Self::Startup { disabled: true } => tr("Отключено").into(),
+            Self::Startup { disabled: false } => tr("Разрешено").into(),
+            Self::Service { active, sub } => format!("{active} · {sub}"),
+        }
+    }
+}
+impl Entry {
+    pub fn matches(&self, query: &str) -> bool {
+        query.is_empty()
+            || self.name.to_lowercase().contains(query)
+            || self.id.to_lowercase().contains(query)
+            || self.executable.to_lowercase().contains(query)
+    }
 }

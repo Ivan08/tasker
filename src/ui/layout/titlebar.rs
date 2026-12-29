@@ -157,7 +157,7 @@ impl App {
             Page::Processes => tr("Поиск по имени, PID, пути или владельцу"),
             Page::Connections => tr("Порт, IP-адрес, PID или процесс"),
             Page::Performance => tr("Поиск устройств"),
-            Page::Services => tr("Поиск по имени"),
+            Page::Services => tr("Имя или путь"),
         };
         let empty = self.query().is_empty();
         let badge = empty && !self.searching && r.w > 330;
