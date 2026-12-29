@@ -65,6 +65,9 @@ impl App {
                     h.cmd == Cmd::Plot(PlotOp::Chart) && x / step != old_x / step
                 })
         {
+            if let Some(index) = hover {
+                self.hover_menu(index);
+            }
             self.input.hover = hover;
             self.dirty = true;
         }
@@ -112,7 +115,7 @@ impl App {
         }
         self.input.last_click = None;
         let ids = if self.menu.is_some() {
-            &[Scroll::Popup][..]
+            &[Scroll::Submenu, Scroll::Popup][..]
         } else if self.dialog.is_some() {
             &[Scroll::Inspect][..]
         } else {

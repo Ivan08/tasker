@@ -3,17 +3,53 @@ use tasker::lang::tr;
 
 impl App {
     pub(in crate::ui) fn open_menu(&mut self, kind: MenuKind, x: i32, y: i32) {
-        let (width, items) = self.menu_content(kind);
-        if !items.is_empty() {
+        let root = self.popup_content(kind);
+        if !root.items.is_empty() {
             self.scroll.remove(&Scroll::Popup);
             self.menu = Some(Menu {
-                items,
+                root,
                 x,
                 y,
-                width,
-                focus: None,
+                child: None,
             });
             self.dirty = true;
+        }
+    }
+
+    fn popup_content(&self, kind: MenuKind) -> Popup {
+        let (width, items) = self.menu_content(kind);
+        Popup {
+            width,
+            items,
+            focus: None,
+        }
+    }
+
+    pub(in crate::ui) fn open_submenu(&mut self, kind: MenuKind) {
+        let child = self.popup_content(kind);
+        let Some(menu) = &mut self.menu else { return };
+        let cmd = Cmd::Window(WindowOp::Menu(kind));
+        if let Some(index) = menu.root.items.iter().position(|item| item.cmd == cmd) {
+            menu.root.focus = Some(index);
+            menu.child = Some(child);
+            self.scroll.remove(&Scroll::Submenu);
+            self.dirty = true;
+        }
+    }
+
+    pub(in crate::ui) fn hover_menu(&mut self, index: usize) {
+        let Some(menu) = &mut self.menu else { return };
+        let hit = &self.hits[index];
+        if let Cmd::Window(WindowOp::Menu(kind)) = hit.cmd {
+            self.open_submenu(kind);
+        } else if self
+            .ranges
+            .get(&Scroll::Popup)
+            .is_some_and(|r| r.region.contains(self.input.pointer))
+            && hit.cmd != Cmd::Nothing
+        {
+            menu.root.focus = None;
+            menu.child = None;
         }
     }
 
@@ -24,9 +60,9 @@ impl App {
             Interval => (187, self.interval_menu_items()),
             Options => self.options_menu(),
             Task => (277, self.task_menu()),
-            Priority => (247, self.priority_menu()),
+            Priority => (SUBMENU_WIDTH, self.priority_menu()),
             Socket => (264, self.socket_menu()),
-            Copy => (247, copy_items()),
+            Copy => (SUBMENU_WIDTH, copy_items()),
             Columns | View => self.task_settings(kind),
             Protocol | State | ServiceFilter => (247, self.filter_items(kind)),
             Device => (247, self.device_menu()),
@@ -131,7 +167,7 @@ impl App {
     fn task_settings(&self, kind: MenuKind) -> (i32, Vec<Item>) {
         if kind == MenuKind::View {
             return (
-                247,
+                SUBMENU_WIDTH,
                 vec![
                     Item::new(tr("Список"), Cmd::Task(TaskOp::View(View::List))).icon(Icon::List),
                     Item::new(tr("Приложения"), Cmd::Task(TaskOp::View(View::Apps)))

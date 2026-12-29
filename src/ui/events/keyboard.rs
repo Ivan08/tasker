@@ -21,32 +21,24 @@ impl App {
     }
 
     fn menu_key(&mut self, key: Key) {
-        if let Some(menu) = &mut self.menu {
-            match key.sym {
-                k::Escape => self.menu = None,
-                k::Down | k::Up => {
-                    let n = menu.items.len();
-                    for _ in 0..n {
-                        let j = if key.sym == k::Down {
-                            (menu.focus.unwrap_or(n - 1) + 1) % n
-                        } else {
-                            (menu.focus.unwrap_or(0) + n - 1) % n
-                        };
-                        menu.focus = Some(j);
-                        if !menu.items[j].label.is_empty() {
-                            break;
-                        }
-                    }
+        let Some(menu) = &mut self.menu else { return };
+        let nested = menu.child.is_some();
+        let popup = menu.child.as_mut().unwrap_or(&mut menu.root);
+        match key.sym {
+            k::Escape if nested => menu.child = None,
+            k::Escape => self.menu = None,
+            k::Down | k::Up => popup.move_focus(key.sym == k::Down),
+            k::Return | k::KP_Enter => {
+                let Some(i) = popup.focus else { return };
+                let cmd = popup.items[i].cmd.clone();
+                if let Cmd::Window(WindowOp::Menu(kind)) = cmd {
+                    self.open_submenu(kind);
+                } else {
+                    self.menu = None;
+                    self.execute(cmd);
                 }
-                k::Return | k::KP_Enter => {
-                    if let Some(i) = menu.focus {
-                        let cmd = menu.items[i].cmd.clone();
-                        self.menu = None;
-                        self.execute(cmd);
-                    }
-                }
-                _ => {}
             }
+            _ => {}
         }
     }
     fn dialog_key(&mut self, key: Key) {
@@ -230,6 +222,23 @@ impl App {
             self.search_all = false;
             self.caret = self.query().len();
             self.paste(&ch.to_string());
+        }
+    }
+}
+
+impl Popup {
+    fn move_focus(&mut self, down: bool) {
+        let n = self.items.len();
+        for _ in 0..n {
+            let j = if down {
+                (self.focus.unwrap_or(n - 1) + 1) % n
+            } else {
+                (self.focus.unwrap_or(0) + n - 1) % n
+            };
+            self.focus = Some(j);
+            if !self.items[j].label.is_empty() {
+                break;
+            }
         }
     }
 }

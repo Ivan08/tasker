@@ -107,6 +107,7 @@ enum Scroll {
     Devices,
     Performance,
     Popup,
+    Submenu,
     Inspect,
 }
 #[derive(Clone, Copy, Debug)]
@@ -207,9 +208,13 @@ impl Item {
     }
 }
 struct Menu {
-    items: Vec<Item>,
     x: i32,
     y: i32,
+    root: Popup,
+    child: Option<Popup>,
+}
+struct Popup {
+    items: Vec<Item>,
     width: i32,
     focus: Option<usize>,
 }

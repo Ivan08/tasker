@@ -2,6 +2,8 @@
 //! discarded here. No process signal or socket destruction is performed.
 use super::*;
 
+mod submenus;
+
 pub(super) fn app_for(page: Page) -> App {
     let mut app = App::new(page, 1000, false, 1.);
     app.accept(frame(page));

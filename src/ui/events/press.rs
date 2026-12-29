@@ -122,6 +122,12 @@ impl App {
             self.searching = false;
             self.search_all = false;
         }
+        if self.menu.is_some()
+            && let Cmd::Window(WindowOp::Menu(kind)) = cmd
+        {
+            self.open_submenu(kind);
+            return;
+        }
         if cmd != Cmd::Nothing {
             self.menu = None;
         }

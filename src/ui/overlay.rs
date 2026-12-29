@@ -7,6 +7,8 @@ mod shade;
 
 use shade::shadow;
 
+const SUBMENU_WIDTH: i32 = 247;
+
 impl App {
     pub(super) fn overlays(&mut self, c: &mut Canvas) {
         if let Some(dialog) = self.dialog.take() {
@@ -18,7 +20,7 @@ impl App {
         if let Some(menu) = self.menu.take() {
             self.hits.clear();
             self.hit(self.size, Cmd::Dialog(DialogOp::Cancel), "");
-            self.popup(c, &menu);
+            self.draw_menu(c, &menu);
             self.menu = Some(menu);
         }
         self.notification(c);
@@ -56,18 +58,42 @@ impl App {
             c.left(area.inset(10, 0), &h.tip, 12, c.t.text);
         }
     }
-    fn popup(&mut self, c: &mut Canvas, menu: &Menu) {
+    fn draw_menu(&mut self, c: &mut Canvas, menu: &Menu) {
+        let mut area = menu.root.area(self.size, menu.x, menu.y);
+        // Keep both panels visible even in a minimum-width window.
+        if !opens_left(area)
+            && area.right() + SUBMENU_WIDTH + 9 > self.size.w
+            && menu
+                .root
+                .items
+                .iter()
+                .any(|item| matches!(item.cmd, Cmd::Window(WindowOp::Menu(_))))
+        {
+            area.x = SUBMENU_WIDTH + 9;
+        }
+        self.popup(c, &menu.root, area, Scroll::Popup);
+        if let (Some(child), Some(index)) = (&menu.child, menu.root.focus) {
+            let x = if opens_left(area) {
+                area.x - child.width
+            } else {
+                area.right()
+            };
+            let above = menu.root.items[..index]
+                .iter()
+                .map(Item::height)
+                .sum::<i32>();
+            let y = area.y + above - self.offset(Scroll::Popup);
+            self.popup(c, child, child.area(self.size, x, y), Scroll::Submenu);
+        }
+    }
+
+    fn popup(&mut self, c: &mut Canvas, menu: &Popup, area: Rect, id: Scroll) {
         let t = c.t;
-        let h = menu.items.iter().map(Item::height).sum::<i32>();
-        let height = (h + 12).min(self.size.h - 22);
-        let x = menu.x.clamp(9, self.size.w - menu.width - 9);
-        let y = menu.y.clamp(9, self.size.h - height - 9);
-        let area = rect(x, y, menu.width, height);
         self.hit(area, Cmd::Nothing, "");
         c.motion.protect(c.physical(area.inset(-10, -10)));
         shadow(c, area);
         let b = area.inset(6, 6);
-        let offset = self.scroll_range(Scroll::Popup, b, h, 32);
+        let offset = self.scroll_range(id, b, menu.height(), 32);
         let mut top = b.y - offset;
         for (i, item) in menu.items.iter().enumerate() {
             let row = b.with_y(top, item.height());
@@ -80,13 +106,33 @@ impl App {
                 continue;
             }
             let hot = self.hit(row, item.cmd.clone(), "") || menu.focus == Some(i);
-            paint_item(c, row, item, hot);
+            if hot {
+                c.round(row, 5, t.hover);
+            }
+            paint_item(c, row, item, opens_left(area));
         }
-        self.scrollbar(c, Scroll::Popup);
+        self.scrollbar(c, id);
     }
 }
 
-fn paint_item(c: &mut Canvas, row: Rect, item: &Item, hot: bool) {
+impl Popup {
+    fn height(&self) -> i32 {
+        self.items.iter().map(Item::height).sum()
+    }
+
+    fn area(&self, size: Rect, x: i32, y: i32) -> Rect {
+        let height = (self.height() + 12).min(size.h - 22);
+        let x = x.clamp(9, size.w - self.width - 9);
+        let y = y.clamp(9, size.h - height - 9);
+        rect(x, y, self.width, height)
+    }
+}
+
+fn opens_left(area: Rect) -> bool {
+    area.x >= 9 + SUBMENU_WIDTH
+}
+
+fn paint_item(c: &mut Canvas, row: Rect, item: &Item, left: bool) {
     let t = c.t;
     let color = if item.danger {
         t.red
@@ -95,22 +141,31 @@ fn paint_item(c: &mut Canvas, row: Rect, item: &Item, hot: bool) {
     } else {
         t.text
     };
-    if hot {
-        c.round(row, 5, t.hover);
-    }
+    let nested = matches!(item.cmd, Cmd::Window(WindowOp::Menu(_)));
+    let (leading, trailing) = (row.x + 8, row.right() - 24);
+    let (icon_x, arrow_x) = if nested && left {
+        (trailing, leading)
+    } else {
+        (leading, trailing)
+    };
     if let Some(icon) = item.icon.or(item.selected.then_some(Icon::Check)) {
-        c.icon(icon, rect(row.x + 8, row.mid() - 8, 16, 16), color);
+        c.icon(icon, rect(icon_x, row.mid() - 8, 16, 16), color);
     }
     c.left(
-        rect(row.x + 33, row.y, row.w - 47, row.h),
+        rect(
+            row.x + 33,
+            row.y,
+            row.w - if nested { 62 } else { 47 },
+            row.h,
+        ),
         &item.label,
         13,
         color,
     );
-    if matches!(item.cmd, Cmd::Window(WindowOp::Menu(_))) {
+    if nested {
         c.icon(
-            Icon::Right,
-            rect(row.right() - 22, row.mid() - 7, 14, 14),
+            if left { Icon::Left } else { Icon::Right },
+            rect(arrow_x + 1, row.mid() - 7, 14, 14),
             t.muted,
         );
     }
