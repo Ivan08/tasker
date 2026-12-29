@@ -74,7 +74,7 @@ Las gráficas abarcan 60 segundos. Con un intervalo de 500 ms se obtienen hasta 
 
 Con la ventana minimizada, el programa conserva el historial del sistema y del proceso seleccionado sin redibujar la ventana, con intervalos de al menos un segundo. La pausa detiene la recopilación de datos.
 
-![Actividad de NVIDIA durante cargas consecutivas de NVENC y CUDA](docs/gpu.png)
+![Actividad de la GPU y uso de los motores gráficos](docs/gpu.png)
 
 <details>
 <summary><strong>CPU, GPU, sensores y SMART</strong></summary>
@@ -89,6 +89,8 @@ Con la ventana minimizada, el programa conserva el historial del sistema y del p
 </details>
 
 ### Minimonitor
+
+![Minimonitor con uso de CPU, RAM y GPU y velocidades de red](docs/mini.png)
 
 Ejecuta `./tasker --mini`. Muestra CPU, RAM, GPU y red en una ventana independiente. Esc la cierra. Utiliza preferentemente X11 o XWayland para mantenerse encima de otras ventanas. Con `--mini --backend wayland` usa las reglas del escritorio.
 
@@ -105,6 +107,8 @@ Si netlink está restringido, Tasker utiliza `/proc/net` con menos métricas. Ce
 ## Servicios e inicio automático
 
 Abre **Services** (`Ctrl+4`). Cambia de pestaña con el ratón o con las flechas izquierda y derecha fuera del buscador.
+
+![Servicios del sistema con búsqueda y filtro de estado](docs/services.png)
 
 - **Inicio automático**. Desactiva entradas XDG y revierte los cambios para el próximo inicio de sesión sin modificar archivos del sistema.
 - **Servicios del sistema y del usuario**. Consulta los servicios cargados por systemd y hasta 60 errores recientes. Confirma el inicio, la parada o el reinicio y pulsa F5 para actualizar. Se utilizan `/usr/bin/systemctl` y `/usr/bin/journalctl` con tus permisos actuales.

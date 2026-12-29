@@ -74,7 +74,7 @@ Charts cover 60 seconds. At 500 ms, Tasker collects up to 120 samples a minute. 
 
 A minimized window keeps device and selected process history without drawing, at intervals of at least one second. Pausing stops sampling.
 
-![NVIDIA activity under consecutive NVENC and CUDA workloads](docs/gpu.png)
+![GPU activity and graphics engine utilization](docs/gpu.png)
 
 <details>
 <summary><strong>CPU, GPU, sensors and SMART</strong></summary>
@@ -89,6 +89,8 @@ A minimized window keeps device and selected process history without drawing, at
 </details>
 
 ### Mini monitor
+
+![Mini monitor showing CPU, RAM, GPU and network speeds](docs/mini.png)
 
 Run `./tasker --mini`. The window shows CPU, RAM, GPU and network usage. Press Esc to close. It prefers X11 or XWayland for always-on-top support. With `--mini --backend wayland`, use the desktop’s window rules.
 
@@ -105,6 +107,8 @@ If netlink is restricted, Tasker falls back to `/proc/net` with fewer metrics. C
 ## Services and startup
 
 Open **Services** (`Ctrl+4`). Click a tab or use the left and right arrows outside the search field.
+
+![System services with search and state filter](docs/services.png)
 
 - **Startup** lists XDG autostart entries. Disable or restore an entry for your next login without editing system files.
 - **System services and user services** list loaded systemd services. Type to filter, confirm start, stop or restart, and press F5 to refresh after dispatch. Errors shows up to 60 recent errors. These features use `/usr/bin/systemctl` and `/usr/bin/journalctl` with your current permissions.
