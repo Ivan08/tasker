@@ -106,7 +106,17 @@ Haz clic en el logotipo, el título o un espacio libre de la barra superior para
 
 Pulsa el botón de ajustes junto a **⋯** o elige **⋯ → Settings**. El tema, los colores, el idioma y el intervalo cambian al instante. La ventana sigue abierta hasta que pulses Done o Esc. Al cerrar la ventana se guardan estas preferencias, la escala, el intervalo, el tamaño, las columnas, la visibilidad de la ruta y el orden de ambas tablas en `$XDG_CONFIG_HOME/tasker/settings` (normalmente `~/.config/tasker/settings`). Los argumentos tienen prioridad. Con `--portable` no se leen ni se guardan preferencias.
 
-La pestaña **Services** (`Ctrl+4`) reúne el inicio automático, los servicios del sistema y los del usuario. Cambia de pestaña con el ratón o con las flechas fuera del buscador. Pulsa Ctrl+F para buscar por nombre o ruta del ejecutable. El filtro de estado muestra el número de coincidencias. En el inicio automático puedes filtrar las entradas permitidas y desactivadas. Los servicios activos incluyen los que están en ejecución y los que ya terminaron con estado `active · exited`.
+Abre **Services** (`Ctrl+4`). Cambia de pestaña con el ratón o con las flechas izquierda y derecha fuera del buscador.
+
+**Cómo localizar un servicio con errores**
+
+1. Elige **System services** o **User services** según quién inicie el servicio.
+2. Selecciona **All states → Failed**. Para acotar la lista, pulsa `Ctrl+F` y escribe parte del nombre, del identificador de la unidad o de la ruta del ejecutable, por ejemplo `/usr/bin/`. La búsqueda ignora las mayúsculas y minúsculas.
+3. Abre **Errors** para consultar los errores del servicio. Tras reiniciarlo, pulsa `F5`. Si desaparece de la lista filtrada, vuelve a **All states** para comprobar su nuevo estado.
+
+Los recuentos tienen en cuenta la búsqueda. Las categorías se solapan porque **Active** incluye tanto **Running** (`active · running`) como **Active (exited)** (`active · exited`). Elige **Other states** para ver los servicios que se están iniciando (`activating`).
+
+**Cómo localizar un programa de inicio desactivado**. En **Startup**, selecciona **Disabled** y busca por nombre, identificador o ruta. Si desactivaste la entrada en Tasker, puedes restaurarla para el próximo inicio de sesión.
 
 Haz clic en la ruta para copiarla. Tasker muestra el programa de `Exec` o `ExecStart` sin argumentos. Puede aparecer un intérprete o un lanzador. Si la ruta no está disponible, aparece el nombre del programa o «—».
 

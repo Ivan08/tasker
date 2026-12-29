@@ -106,7 +106,17 @@ Click the logo, title or empty title bar space to maximize or restore the window
 
 Click the sliders next to **⋯** or select **⋯ → Settings**. Theme, color scheme, language and interval changes take effect immediately. The dialog stays open between changes. Click Done or press Esc to close it. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
 
-The **Services** tab (`Ctrl+4`) contains Startup, System services and User services. Click a tab or use the left and right arrows outside the search field. Press Ctrl+F to search by name or executable path. The state filter counts matching entries. Startup supports allowed and disabled entries. Active services include both running and exited units.
+Open **Services** (`Ctrl+4`). Click a tab or use the left and right arrows outside the search field.
+
+**Find a failed service**
+
+1. Choose **System services** or **User services** depending on which manager starts the service.
+2. Select **All states → Failed**. To narrow the list, press `Ctrl+F` and enter part of a name, unit ID or executable path, such as `/usr/bin/`. Search ignores case.
+3. Open **Errors** for the service. After a restart, press `F5`. If the service disappears from the filtered list, switch back to **All states** to check its new state.
+
+Counts reflect the search text. The categories overlap because **Active** includes both **Running** (`active · running`) and **Active (exited)** (`active · exited`). Choose **Other states** to find services that are starting up (`activating`).
+
+**Find a disabled startup program**. In **Startup**, select **Disabled** and search by name, ID or path. If you disabled the entry in Tasker, you can restore it for your next login.
 
 Click the executable path to copy it. Tasker reads `Exec` for startup entries and `ExecStart` for services, omitting arguments. It may show an interpreter or launcher. If no path is available, it shows the program name or “—”.
 
