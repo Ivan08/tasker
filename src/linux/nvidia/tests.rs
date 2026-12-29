@@ -1,7 +1,16 @@
 use super::clients::assign_samples;
-use super::region::{SEQ_START, valid_stamp};
+use super::region::{SEQ_START, published};
 use super::telemetry::{mhz, watts};
 use super::*;
+use std::time::Duration;
+
+fn moment(wall: u64) -> Moment {
+    Moment {
+        wall,
+        at: Instant::now(),
+    }
+}
+
 #[test]
 fn known_versions_and_backports() {
     assert_eq!(Layout::new("595.112.07").unwrap().clients, Some(2624));
@@ -12,12 +21,12 @@ fn known_versions_and_backports() {
     assert!(Layout::new("").is_none());
 }
 #[test]
-fn reject_invalid_and_stale_sequences() {
-    assert!(!valid_stamp(0, 0));
-    assert!(!valid_stamp(u64::MAX, 0));
-    assert!(!valid_stamp(SEQ_START + 1, 0));
-    assert!(valid_stamp(SEQ_START + 4, 0));
-    assert!(!valid_stamp(123, 10_000_000_000));
+fn reject_unpublished_blocks() {
+    assert!(!published(0));
+    assert!(!published(u64::MAX));
+    assert!(!published(SEQ_START + 1));
+    assert!(published(SEQ_START + 4));
+    assert!(published(123));
 }
 #[test]
 fn interpret_layout_and_filter_sentinels() {
@@ -42,7 +51,8 @@ fn interpret_layout_and_filter_sentinels() {
     let r = Region {
         ptr: NonNull::from(&mut words).cast(),
         len: l.len,
-        now,
+        now: moment(now),
+        freshness: &Freshness::default(),
     };
     r.read_into(l, &mut g, false);
     assert_eq!(
@@ -91,7 +101,8 @@ fn client_batch_stays_consistent_between_polls_and_expires_as_a_unit() {
         let region = Region {
             ptr: NonNull::from(&mut words).cast(),
             len: l.len,
-            now: published + age,
+            now: moment(published + age),
+            freshness: &Freshness::default(),
         };
         let mut gpu = Gpu::default();
         region.read_into(l, &mut gpu, true);
@@ -107,4 +118,44 @@ fn client_batch_stays_consistent_between_polls_and_expires_as_a_unit() {
     // Do not attribute an old client's readings to a fresh publication.
     assert_eq!(busy(published + 3_000_000_000, 3_000_000_000), None);
     assert_eq!(busy(SEQ_START + 3, 0), None);
+}
+
+#[test]
+fn drifting_driver_clock_keeps_live_readings_and_drops_frozen_ones() {
+    let l = Layout::new("595.112.07").unwrap();
+    let mut words = [0u64; 394];
+    let start = Instant::now();
+    let wall = 1_000_000_000_000u64;
+    let freshness = Freshness::default();
+    // Clocks may differ in either direction, or the driver's may be reset.
+    let mut read = |stamp: u64, seconds: u64| {
+        words[l.perf / 8] = stamp;
+        words[l.perf / 8 + 1] = 23;
+        // Per-process samples are dated even if their block is only numbered.
+        let clients = l.clients.unwrap() / 8;
+        words[clients] = SEQ_START + 4;
+        words[clients + 1] = stamp;
+        words[clients + 4] = 1000;
+        words[clients + 5] = 42;
+        let region = Region {
+            ptr: NonNull::from(&mut words).cast(),
+            len: l.len,
+            now: Moment {
+                wall: wall + seconds * 1_000_000_000,
+                at: start + Duration::from_secs(seconds),
+            },
+            freshness: &freshness,
+        };
+        let mut gpu = Gpu::default();
+        region.read_into(l, &mut gpu, true);
+        (gpu.busy, gpu.clients.get(&42).and_then(|c| c.busy))
+    };
+    let live = (Some(23.), Some(10.));
+    let behind = wall - 145_000_000_000;
+    assert_eq!(read(behind, 0), (None, None));
+    assert_eq!(read(behind + 1_000_000_000, 1), live);
+    assert_eq!(read(behind + 1_000_000_000, 5), live);
+    assert_eq!(read(behind + 1_000_000_000, 6), (None, None));
+    assert_eq!(read(wall + 60_000_000_000, 7), live);
+    assert_eq!(read(behind, 8), live);
 }

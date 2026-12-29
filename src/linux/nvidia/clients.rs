@@ -1,8 +1,8 @@
 use super::{
     Gpu,
-    region::{Region, SEQ_START, valid_stamp, wide},
+    region::{Region, SEQ_START, wide},
 };
-impl Region {
+impl Region<'_> {
     pub fn clients(&self, offset: usize, g: &mut Gpu) {
         if let Some((published, data)) = self.stamped_block::<130>(offset) {
             // The driver publishes all five samples together. Its timestamps
@@ -18,8 +18,9 @@ impl Region {
                     .0
                     .iter()
                     .map(|s| wide(s[0], s[1]))
-                    .filter(|&t| t < SEQ_START && valid_stamp(t, self.now))
+                    .filter(|&t| t > 0 && t < SEQ_START)
                     .max()
+                    .filter(|&t| self.fresh(offset, t))
                 else {
                     return;
                 };

@@ -9,10 +9,11 @@ use super::Gpu;
 use std::fs::File;
 use std::os::fd::AsRawFd;
 use std::ptr::NonNull;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 mod clients;
 mod driver;
+mod freshness;
 mod layout;
 mod region;
 mod telemetry;
@@ -20,6 +21,7 @@ mod telemetry;
 mod tests;
 
 use driver::Client;
+use freshness::{Freshness, Moment};
 use layout::Layout;
 use region::Region;
 
@@ -30,6 +32,7 @@ pub(super) struct Monitor {
     address: u64,
     _map: File,
     capacity: Option<u64>,
+    freshness: Freshness,
 }
 
 impl Monitor {
@@ -69,6 +72,7 @@ impl Monitor {
             address,
             _map: file,
             capacity,
+            freshness: Freshness::default(),
         })
     }
 }
@@ -86,7 +90,7 @@ impl Drop for Monitor {
 
 impl Monitor {
     pub fn sample(&self, g: &mut Gpu, detail: bool) {
-        let now = SystemTime::now()
+        let wall = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos() as u64;
@@ -94,7 +98,11 @@ impl Monitor {
         Region {
             ptr: self.ptr,
             len: self.layout.len,
-            now,
+            now: Moment {
+                wall,
+                at: Instant::now(),
+            },
+            freshness: &self.freshness,
         }
         .read_into(self.layout, g, detail);
         if detail {

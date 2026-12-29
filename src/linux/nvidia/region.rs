@@ -1,22 +1,26 @@
+use super::freshness::{Freshness, Moment};
 use std::ptr::NonNull;
 use std::sync::atomic::{Ordering, fence};
 pub(super) const SEQ_START: u64 = 0xff00_0000_0000_0000;
 /// Only read the integer fields needed for one metric, never form a Rust
 /// reference to memory being updated by the driver.
-pub(super) struct Region {
+pub(super) struct Region<'a> {
     pub ptr: NonNull<u8>,
     pub len: usize,
-    pub now: u64,
+    pub now: Moment,
+    pub freshness: &'a Freshness,
 }
 
-pub(super) fn valid_stamp(stamp: u64, now: u64) -> bool {
-    if stamp >= SEQ_START {
-        return stamp & 1 == 0;
+/// Odd sequence numbers and zero mark a block that is not ready to be read.
+pub(super) fn published(stamp: u64) -> bool {
+    stamp != 0 && (stamp < SEQ_START || stamp & 1 == 0)
+}
+
+impl Region<'_> {
+    pub fn fresh(&self, offset: usize, stamp: u64) -> bool {
+        self.freshness.check(offset, stamp, self.now)
     }
-    stamp != 0 && stamp.abs_diff(now) < 5_000_000_000
-}
 
-impl Region {
     pub fn block<const N: usize>(&self, offset: usize) -> Option<[u32; N]> {
         self.stamped_block(offset).map(|(_, words)| words)
     }
@@ -36,14 +40,15 @@ impl Region {
                 if stamp == 0 {
                     return None;
                 }
-                if !valid_stamp(stamp, self.now) {
+                if !published(stamp) {
                     continue;
                 }
                 fence(Ordering::Acquire);
                 let data = p.add(8).cast::<[u32; N]>().read_volatile();
                 fence(Ordering::Acquire);
                 if stamp == p.cast::<u64>().read_volatile() {
-                    return Some((stamp, data));
+                    return (stamp >= SEQ_START || self.fresh(offset, stamp))
+                        .then_some((stamp, data));
                 }
             }
         }

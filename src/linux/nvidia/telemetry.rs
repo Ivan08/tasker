@@ -3,7 +3,7 @@ use super::{
     region::{Region, wide},
 };
 
-impl Region {
+impl Region<'_> {
     pub fn read_into(&self, l: Layout, g: &mut Gpu, detail: bool) {
         self.memory(l, g);
         self.engines(l, g);
