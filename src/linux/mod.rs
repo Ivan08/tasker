@@ -23,6 +23,7 @@ pub use sockets::{Connection, Protocol, SocketId, SocketState};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
+    Services,
     Processes,
     Performance,
     Connections,

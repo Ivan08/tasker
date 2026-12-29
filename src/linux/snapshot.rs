@@ -42,7 +42,8 @@ impl SamplePlan {
         self.all_sockets() || (self.page == Page::Processes && self.tcp && !self.history_only)
     }
     pub(super) fn needs_tasks(self) -> bool {
-        !self.history_only && (self.page != Page::Performance || self.clients)
+        !self.history_only
+            && (matches!(self.page, Page::Processes | Page::Connections) || self.clients)
             || self.selected.is_some()
     }
     pub(super) fn target(self) -> Option<ProcessKey> {

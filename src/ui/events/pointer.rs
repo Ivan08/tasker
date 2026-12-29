@@ -122,6 +122,7 @@ impl App {
                 Scroll::Performance,
                 Scroll::Tasks,
                 Scroll::Sockets,
+                Scroll::Services,
             ][..]
         };
         for &id in ids {

@@ -122,8 +122,8 @@ impl Cmd {
 pub(super) enum ExtraOp {
     Mini,
     Palette(usize),
-    Language,
+    Settings,
+    Language(bool),
     Manage(crate::manager::Scope),
     ManageAction(crate::manager::Action, String),
-    Reload,
 }

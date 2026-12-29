@@ -3,6 +3,7 @@ use super::*;
 impl App {
     pub(super) fn on_query(&mut self) {
         self.scroll.remove(&match self.page {
+            Page::Services => Scroll::Services,
             Page::Processes => Scroll::Tasks,
             Page::Performance => Scroll::Devices,
             Page::Connections => Scroll::Sockets,

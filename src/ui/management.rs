@@ -2,63 +2,138 @@ use super::*;
 use crate::manager::{Action as Change, Entry, List, Request as Job, Scope};
 use tasker::lang::tr;
 
+const SCOPES: [Scope; 3] = [Scope::Startup, Scope::System, Scope::User];
+pub(super) struct Services {
+    pub scope: Scope,
+    pub query: String,
+    pub reload: bool,
+    pub loading: Option<u64>,
+    list: Option<List>,
+    error: Option<String>,
+}
+impl Default for Services {
+    fn default() -> Self {
+        Self {
+            scope: Scope::Startup,
+            query: String::new(),
+            reload: true,
+            loading: None,
+            list: None,
+            error: None,
+        }
+    }
+}
 impl App {
-    pub(super) fn manage(&mut self, scope: Scope, query: String) {
-        self.submit(
-            Work::Manager(Job {
+    pub(super) fn adjacent_scope(&mut self, forward: bool) {
+        let index = SCOPES
+            .iter()
+            .position(|&s| s == self.views.services.scope)
+            .unwrap_or_default();
+        self.switch_scope(
+            SCOPES[(index + if forward { 1 } else { SCOPES.len() - 1 }) % SCOPES.len()],
+        );
+    }
+    pub(super) fn switch_scope(&mut self, scope: Scope) {
+        if self.views.services.scope != scope {
+            self.views.services = Services {
                 scope,
-                change: None,
-                query,
-            }),
-            scope.label(),
-        )
+                ..Services::default()
+            };
+            self.scroll.remove(&Scroll::Services);
+            self.caret = 0;
+            self.searching = false;
+            self.search_all = false;
+        }
+    }
+    pub(super) fn load_services(&mut self) {
+        if self.page != Page::Services || !self.views.services.reload || self.pending.is_some() {
+            return;
+        }
+        let scope = self.views.services.scope;
+        self.views.services.loading = self.enqueue(Work::Manager(Job {
+            scope,
+            change: None,
+        }));
+        self.views.services.reload = false;
+        self.views.services.error = None;
+        self.dirty = true;
+    }
+    pub(super) fn service_reply(&mut self, outcome: Outcome) {
+        self.views.services.loading = None;
+        match outcome {
+            Outcome::Manager(list) => self.show_services(list),
+            Outcome::Report(_, lines) => self.views.services.error = Some(lines.join(" ")),
+            _ => {}
+        }
+    }
+    pub(super) fn show_services(&mut self, list: List) {
+        if list.scope == self.views.services.scope {
+            self.views.services.list = Some(list);
+            self.views.services.error = None;
+        }
     }
     pub(super) fn manage_action(&mut self, action: Change, id: String) {
-        let Some(Dialog::Manager(list)) = &self.dialog else {
+        let Some(list) = &self.views.services.list else {
             return;
         };
-        let scope = list.scope;
-        let query = list.query.clone();
+        if !list
+            .entries
+            .iter()
+            .any(|e| e.id == id && e.actions.contains(&action))
+        {
+            return;
+        }
         let job = Job {
-            scope,
-            query,
+            scope: list.scope,
             change: Some((action, id)),
         };
         if action == Change::Log {
-            self.submit(Work::Manager(job), action.label());
+            self.submit(Work::Manager(job), action.label())
         } else {
-            self.dialog = Some(Dialog::Change(job));
+            self.dialog = Some(Dialog::Change(job))
         }
     }
-    pub(super) fn manage_key(&mut self, key: &Key) -> bool {
-        let Some(Dialog::Manager(list)) = &mut self.dialog else {
-            return false;
-        };
-        match key.sym {
-            kbvm::syms::F5 => {
-                let (scope, q) = (list.scope, list.query.clone());
-                self.manage(scope, q);
-            }
-            kbvm::syms::BackSpace => {
-                list.query.pop();
-            }
-            _ => {
-                if let Some(ch) = key.ch.filter(|c| !c.is_control() && !key.mods.ctrl) {
-                    if list.query.len() < 128 {
-                        list.query.push(ch);
-                    }
-                } else {
-                    return false;
-                }
-            }
-        }
-        self.scroll.remove(&Scroll::Inspect);
-        true
-    }
-    pub(super) fn manager_panel(&mut self, c: &mut Canvas, r: Rect, list: &List) {
+    pub(super) fn services_page(&mut self, c: &mut Canvas, r: Rect) {
         let t = c.t;
-        let query = list.query.to_lowercase();
-        self.manager_search(c, r, &query, &list.query);
+        c.panel(r, 10, t.surface, t.border);
+        let inner = r.inset(14, 12);
+        self.scope_tabs(c, inner.with_y(inner.y, 34));
+        c.fill(inner.with_y(inner.y + 45, 1), t.rule);
+        let area = inner.with_y(inner.y + 56, inner.h - 56);
+        if let Some(error) = &self.views.services.error {
+            c.wrap(area, error, 14, t.red);
+        } else if let Some(list) = self.views.services.list.take() {
+            self.manager_panel(c, area, &list);
+            self.views.services.list = Some(list);
+        } else {
+            c.center(area, tr("Чтение системных данных…"), 14, t.muted);
+        }
+    }
+    fn scope_tabs(&mut self, c: &mut Canvas, r: Rect) {
+        let mut x = r.x;
+        for scope in SCOPES {
+            let width = c.measure(scope.label(), 13, true) + 24;
+            self.button(
+                c,
+                rect(x, r.y, width, r.h),
+                Control::new(
+                    scope.label(),
+                    Cmd::Window(WindowOp::Extra(ExtraOp::Manage(scope))),
+                )
+                .active(self.views.services.scope == scope),
+            );
+            x += width + 7;
+        }
+        let refresh = rect(r.right() - 137, r.y, 137, r.h);
+        self.button(
+            c,
+            refresh,
+            Control::new(tr("Обновить · F5"), Cmd::Control(ControlOp::Refresh)),
+        );
+    }
+    fn manager_panel(&mut self, c: &mut Canvas, area: Rect, list: &List) {
+        let t = c.t;
+        let query = self.views.services.query.to_lowercase();
         let rows: Vec<_> = list
             .entries
             .iter()
@@ -68,10 +143,10 @@ impl App {
                     || e.id.to_lowercase().contains(&query)
             })
             .collect();
-        let area = r.with_y(r.y + 41, r.h - 4);
+
         let step = 54;
         let start = self.scroll_range(
-            Scroll::Inspect,
+            Scroll::Services,
             area,
             rows.len() as i32 * step + area.h % step,
             step,
@@ -91,7 +166,7 @@ impl App {
                 e,
             )
         }
-        self.scrollbar(c, Scroll::Inspect);
+        self.scrollbar(c, Scroll::Services);
     }
     fn manage_row(&mut self, c: &mut Canvas, row: Rect, e: &Entry) {
         let t = c.t;
@@ -126,26 +201,6 @@ impl App {
             },
             12,
             color,
-        );
-    }
-}
-
-impl App {
-    fn manager_search(&mut self, c: &mut Canvas, r: Rect, query: &str, value: &str) {
-        let t = c.t;
-        let hint = if query.is_empty() {
-            tr("Начните вводить имя для поиска")
-        } else {
-            value
-        };
-        c.left(rect(r.x, r.y, r.w - 160, 32), hint, 14, t.label);
-        self.button(
-            c,
-            rect(r.right() - 140, r.y, 140, 31),
-            Control::new(
-                tr("Обновить · F5"),
-                Cmd::Window(WindowOp::Extra(ExtraOp::Reload)),
-            ),
         );
     }
 }

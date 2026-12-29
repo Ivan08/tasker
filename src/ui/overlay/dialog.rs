@@ -21,7 +21,7 @@ impl App {
                 self.inspect_body(c, body, d);
                 self.copy_buttons(c, r);
             }
-            Dialog::Manager(list) => self.manager_panel(c, body, list),
+            Dialog::Settings => self.settings_panel(c, r, body),
             Dialog::Change(job) => self.change_prompt(c, r, body, job),
             Dialog::Help => self.help(c, r, body),
             Dialog::Action {
@@ -58,7 +58,7 @@ impl App {
                 ((self.snap.system.cores.len() as i32 + 7) / 8) * 41 + 191,
                 tr("Назначить ядра CPU"),
             ),
-            Dialog::Manager(list) => (940, 680, list.scope.label()),
+            Dialog::Settings => (584, 402, tr("Настройки")),
             Dialog::Change(job) => (580, 246, job.scope.label()),
             Dialog::Help => (600, 557, tr("Горячие клавиши")),
         };
@@ -200,7 +200,7 @@ impl App {
     fn help(&mut self, c: &mut Canvas, r: Rect, body: Rect) {
         let t = c.t;
         let shortcuts = [
-            (tr("Переключить вкладку"), "Ctrl+1 / 2 / 3"),
+            (tr("Переключить вкладку"), "Ctrl+1 / 2 / 3 / 4"),
             (tr("Следующая или предыдущая"), "Ctrl+Tab / Ctrl+Shift+Tab"),
             (tr("Поиск, несколько значений через |"), "Ctrl+F"),
             ("cpu:>50   ram:>1G", "user:root   state:zombie"),

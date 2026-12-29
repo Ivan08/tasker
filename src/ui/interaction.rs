@@ -2,7 +2,7 @@ use super::*;
 
 impl App {
     pub(super) fn hold_rows(&self) -> bool {
-        if self.page == Page::Performance {
+        if matches!(self.page, Page::Performance | Page::Services) {
             return false;
         }
         if self.dialog.is_some() || self.menu.is_some() {
@@ -36,6 +36,7 @@ impl App {
                 .tasks
                 .update(&self.snap.processes, old.map(|s| s.processes.as_slice())),
             Page::Connections => self.net.update(&self.snap, old),
+            Page::Services => {}
             Page::Performance => {
                 let d = self.snap.system.devices();
                 if !d.contains(&self.history.selected) {
@@ -60,6 +61,7 @@ impl App {
     }
     pub(super) fn query(&self) -> &str {
         match self.page {
+            Page::Services => &self.views.services.query,
             Page::Processes => &self.tasks.query,
             Page::Performance => &self.perf_query,
             Page::Connections => &self.net.query,
@@ -67,6 +69,7 @@ impl App {
     }
     pub(super) fn query_mut(&mut self) -> &mut String {
         match self.page {
+            Page::Services => &mut self.views.services.query,
             Page::Processes => &mut self.tasks.query,
             Page::Performance => &mut self.perf_query,
             Page::Connections => &mut self.net.query,

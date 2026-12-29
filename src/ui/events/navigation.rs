@@ -25,6 +25,7 @@ impl App {
 
     fn focus(&self) -> (Scroll, Option<usize>, usize) {
         match self.page {
+            Page::Services => (Scroll::Services, None, 0),
             Page::Processes => (
                 Scroll::Tasks,
                 self.tasks.focused(&self.snap.processes),
@@ -58,6 +59,10 @@ impl App {
         if !self.ready {
             return;
         }
+        if self.page == Page::Services {
+            self.scroll_keys(Scroll::Services, key.sym);
+            return;
+        }
         let (id, cur, len) = self.focus();
         if len == 0 {
             return;
@@ -80,6 +85,7 @@ impl App {
     }
     fn focus_row(&mut self, pos: usize, mods: Mods) {
         match self.page {
+            Page::Services => {}
             Page::Processes => self.select_task(pos, mods),
             Page::Performance => self.select_device(self.devices()[pos].0.clone()),
             Page::Connections => self.select_socket(pos),

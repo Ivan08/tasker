@@ -2,6 +2,7 @@ use super::*;
 
 impl App {
     pub fn tick(&mut self, now: Instant) {
+        self.load_services();
         if self.frozen && !self.hold_rows() {
             self.rebuild();
         }

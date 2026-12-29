@@ -18,6 +18,7 @@ mod overlay;
 mod performance;
 mod preferences;
 mod refresh;
+mod settings;
 mod state;
 mod window;
 use state::{PointerState, ViewOptions};
@@ -45,11 +46,12 @@ pub const START_WIDTH: i32 = 1360;
 pub const START_HEIGHT: i32 = 850;
 const ROW: i32 = 34;
 const HEADER: i32 = 40;
-fn page_names() -> [(Page, &'static str, Icon); 3] {
+fn page_names() -> [(Page, &'static str, Icon); 4] {
     [
         (Page::Processes, tr("Процессы"), Icon::Tasks),
         (Page::Performance, tr("Производительность"), Icon::Activity),
         (Page::Connections, tr("Подключения"), Icon::Network),
+        (Page::Services, tr("Службы"), Icon::Services),
     ]
 }
 const INTERVALS: [u64; 4] = [500, 1000, 2000, 5000];
@@ -98,6 +100,7 @@ pub enum WindowCmd {
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 enum Scroll {
+    Services,
     Tasks,
     Sockets,
     Details,
@@ -128,7 +131,6 @@ enum GpuView {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MenuKind {
-    Palette,
     Interval,
     Options,
     Task,
@@ -211,7 +213,7 @@ struct Menu {
     focus: Option<usize>,
 }
 enum Dialog {
-    Manager(crate::manager::List),
+    Settings,
     Change(crate::manager::Request),
     Action {
         action: Action,

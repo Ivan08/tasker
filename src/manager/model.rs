@@ -45,10 +45,8 @@ pub struct Entry {
 pub struct List {
     pub scope: Scope,
     pub entries: Vec<Entry>,
-    pub query: String,
 }
 pub struct Request {
     pub scope: Scope,
     pub change: Option<(Action, String)>,
-    pub query: String,
 }

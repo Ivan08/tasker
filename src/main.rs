@@ -14,6 +14,7 @@ const HELP: &str = "Tasker · диспетчер задач Linux
   tasker                         открыть графическое окно
   tasker --page processes        процессы (по умолчанию)
   tasker --page performance      графики устройств
+  tasker --page services         службы и автозагрузка
   tasker --page connections      подключения TCP и UDP
 
   --backend auto|wayland|x11     при auto сначала Wayland, затем X11
@@ -96,8 +97,9 @@ fn parse_page(page: Option<&str>) -> display::Result<Page> {
     Ok(match page {
         Some("processes") => Page::Processes,
         Some("performance") => Page::Performance,
+        Some("services") => Page::Services,
         Some("connections") => Page::Connections,
-        _ => return Err("Укажите processes, performance или connections".into()),
+        _ => return Err("Укажите processes, performance, connections или services".into()),
     })
 }
 

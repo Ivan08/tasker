@@ -60,6 +60,7 @@ ram память swap	ram memory swap
 Вычисления · DRM	Compute · DRM
 Горячие клавиши	Keyboard shortcuts
 Горячие клавиши   F1	Keyboard shortcuts   F1
+Готово	Done
 Графики и сведения · Enter	Charts and details · Enter
 Группировать по владельцу	Group by owner
 Группировать по приложению	Group by application
@@ -149,12 +150,13 @@ ram память swap	ram memory swap
 Минимальный	Lowest
 Модули	Modules
 Мощность	Power
+Мята	Mint
 Нагрузка	Usage
 Назначить ядра	Set affinity
 Назначить ядра CPU	Set CPU affinity
 Наиболее загруженный движок GPU процесса	Busiest GPU engine for this process
 Настройка применяется ко всем потокам	Applies to all threads
-Начните вводить имя для поиска	Type a name to search
+Настройки	Settings
 Не заряжается	Not charging
 Недостаточно прав для сброса TCP · требуется CAP_NET_ADMIN	Insufficient permissions to reset TCP · requires CAP_NET_ADMIN
 Неполный ответ INET_DIAG	Incomplete INET_DIAG reply
@@ -227,6 +229,7 @@ ram память swap	ram memory swap
 Подробнее	Details
 Подробнее    Enter	Details    Enter
 Поиск · Ctrl+F	Search · Ctrl+F
+Поиск по имени	Search by name
 Поиск по имени, PID, пути или владельцу	Search by name, PID, path or owner
 Поиск устройств	Search devices
 Поиск, несколько значений через |	Search, separate alternatives with |
@@ -291,11 +294,13 @@ ram память swap	ram memory swap
 Сведения или переход к процессу	Details or go to process
 Сведения о системе или процессе	System or process details
 Свернуть	Minimize
-Светлая тема	Light theme
+Светлая	Light
 Свободно	Free
 Сводка с графиками	Chart summary
 Сеть	Network
 Сеть TCP	TCP network
+Синий	Blue
+Сирень	Lilac
 Системные службы	System services
 Скопировано в буфер обмена	Copied to clipboard
 Скопировать	Copy
@@ -305,9 +310,9 @@ ram память swap	ram memory swap
 Скрыть потоки ядра	Hide kernel threads
 Следующая или предыдущая	Next or previous
 Следующий столбец	Next column
+Службы	Services
 Службы пользователя	User services
 Слушают	Listening
-Сменить тему	Switch theme
 Снимите выделение с Tasker и PID 1	Deselect Tasker and PID 1
 Снимок процесса   ·   Обновить F5	Process snapshot   ·   Refresh F5
 Снять все	Clear all
@@ -325,22 +330,19 @@ ram память swap	ram memory swap
 Столбцы процессов	Process columns
 Стоп	Stop
 Строки    Ctrl+C	Rows    Ctrl+C
+Тема	Theme
 Температура	Temperature
 Тип	Type
 Только мои подключения	My connections only
 Только мои процессы	My processes only
 Только с владельцем	With owner only
-Тёмная тема	Dark theme
+Тёмная	Dark
 Удалённый адрес	Remote address
 Установлены	Established
 Устройства	Devices
 Файлы	Files
 Физические ядра	Physical cores
 Фиксировать при наведении	Freeze order on hover
-Цвет · Мята	Color · Mint
-Цвет · Синий	Color · Blue
-Цвет · Сирень	Color · Lilac
-Цвет · Янтарь	Color · Amber
 Цветовая схема	Color scheme
 Циклы	Cycles
 Частота GPU	GPU clock
@@ -353,6 +355,8 @@ ram память swap	ram memory swap
 Энергия	Energy
 Этот компьютер	This computer
 Ядро	Core
+Язык	Language
+Янтарь	Amber
 видеокарта gpu	graphics gpu
 д	d
 сеть net network	net network

@@ -72,7 +72,11 @@ fn interval_menu_keyboard_and_modal_focus() {
     ctrl(&mut app, 4);
     assert_eq!(app.page, Page::Connections);
     ctrl(&mut app, 15);
+    assert_eq!(app.page, Page::Services);
+    ctrl(&mut app, 15);
     assert_eq!(app.page, Page::Processes);
+    ctrl(&mut app, 5);
+    assert_eq!(app.page, Page::Services);
 }
 
 #[test]

@@ -57,7 +57,10 @@ impl App {
                     self.refresh = true;
                 }
             }
-            ControlOp::Refresh => self.refresh = true,
+            ControlOp::Refresh => {
+                self.refresh = true;
+                self.views.services.reload = true;
+            }
             ControlOp::Interval(v) => {
                 self.interval = v;
                 self.refresh = true;
@@ -164,14 +167,14 @@ impl App {
         match op {
             ExtraOp::Mini => self.launch_mini(),
             ExtraOp::Palette(n) => self.palette(n),
-            ExtraOp::Language => tasker::lang::set(!tasker::lang::english()),
-            ExtraOp::Manage(scope) => self.manage(scope, String::new()),
-            ExtraOp::ManageAction(action, id) => self.manage_action(action, id),
-            ExtraOp::Reload => {
-                if let Some(Dialog::Manager(list)) = &self.dialog {
-                    self.manage(list.scope, list.query.clone());
-                }
+            ExtraOp::Settings => self.dialog = Some(Dialog::Settings),
+            ExtraOp::Language(en) => {
+                tasker::lang::set(en);
+                self.views.services.reload = true;
+                self.rebuild();
             }
+            ExtraOp::Manage(scope) => self.switch_scope(scope),
+            ExtraOp::ManageAction(action, id) => self.manage_action(action, id),
         }
     }
 }

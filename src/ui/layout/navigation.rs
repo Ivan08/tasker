@@ -6,11 +6,16 @@ impl App {
         let t = c.t;
 
         let right = match self.page {
+            Page::Services => r.right(),
             Page::Processes => self.process_tools(c, r),
             Page::Connections => self.connection_tools(c, r),
             Page::Performance => self.performance_tools(c, r),
         };
-        let x = self.page_tabs(c, r, right - r.x < 502);
+        let width: i32 = page_names()
+            .iter()
+            .map(|(_, title, _)| c.measure(title, 14, true) + 52)
+            .sum();
+        let x = self.page_tabs(c, r, right - r.x < width);
         if right > x {
             self.hit(
                 rect(x, r.y, right - x, r.h),

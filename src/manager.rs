@@ -32,10 +32,6 @@ impl Request {
         } else {
             services::list(scope)?
         };
-        Ok(Outcome::Manager(List {
-            scope,
-            entries,
-            query: self.query.clone(),
-        }))
+        Ok(Outcome::Manager(List { scope, entries }))
     }
 }

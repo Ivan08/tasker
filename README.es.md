@@ -88,7 +88,7 @@ Si netlink está restringido, Tasker utiliza `/proc/net` con menos métricas. Ce
 
 | Acción | Teclas |
 | --- | --- |
-| Abrir una sección o cambiar de sección | `Ctrl+1`, `Ctrl+2`, `Ctrl+3`, `Ctrl+Tab`, `Ctrl+Shift+Tab` |
+| Abrir una sección o cambiar de sección | `Ctrl+1`, `Ctrl+2`, `Ctrl+3`, `Ctrl+4`, `Ctrl+Tab`, `Ctrl+Shift+Tab` |
 | Buscar por nombre, PID, ruta o puerto | `Ctrl+F`, por ejemplo `pid:123` o `port:443`. Separa alternativas con `\|` |
 | Pausar o reanudar, actualizar una vez | `Espacio`, `F5` |
 | Seleccionar filas individuales o un intervalo | `Ctrl` o `Shift` y clic |
@@ -104,7 +104,9 @@ Haz clic en el logotipo, el título o un espacio libre de la barra superior para
 
 ### Novedades de la rama main
 
-En **⋯** puedes cambiar el idioma, el tema y la combinación de colores. Al cerrar la ventana se guardan estas preferencias, la escala, el intervalo, el tamaño, las columnas, la visibilidad de la ruta y el orden de ambas tablas en `$XDG_CONFIG_HOME/tasker/settings` (normalmente `~/.config/tasker/settings`). Los argumentos tienen prioridad. Con `--portable` no se leen ni se guardan preferencias.
+Pulsa el botón de ajustes junto a **⋯** o elige **⋯ → Settings**. El tema, los colores, el idioma y el intervalo cambian al instante. La ventana sigue abierta hasta que pulses Done o Esc. Al cerrar la ventana se guardan estas preferencias, la escala, el intervalo, el tamaño, las columnas, la visibilidad de la ruta y el orden de ambas tablas en `$XDG_CONFIG_HOME/tasker/settings` (normalmente `~/.config/tasker/settings`). Los argumentos tienen prioridad. Con `--portable` no se leen ni se guardan preferencias.
+
+La pestaña **Services** (`Ctrl+4`) reúne el inicio automático, los servicios del sistema y los del usuario. Cambia de pestaña con el ratón o con las flechas fuera del buscador. Pulsa Ctrl+F para buscar por nombre.
 
 - **Procesos**. Busca con `cpu:>50`, `ram:>1G`, `user:root` o `state:zombie`. Los espacios combinan condiciones y `|` separa alternativas. CPU mide el porcentaje del sistema y RAM indica RSS con sufijos binarios.
 - **Inicio automático**. Desactiva entradas XDG y revierte los cambios para el próximo inicio de sesión sin modificar archivos del sistema.
@@ -112,6 +114,7 @@ En **⋯** puedes cambiar el idioma, el tema y la combinación de colores. Al ce
 - **Minimonitor**. Muestra CPU, RAM, GPU y red en una ventana independiente. Esc la cierra. Utiliza preferentemente X11 o XWayland para mantenerse encima de otras ventanas. Con `--mini --backend wayland` usa las reglas del escritorio.
 
 ```sh
+./tasker --page services
 ./tasker --mini
 ./tasker --lang en --palette 1
 ./tasker --page performance --interval 500
@@ -122,7 +125,7 @@ En **⋯** puedes cambiar el idioma, el tema y la combinación de colores. Al ce
 ./tasker --help
 ```
 
-Los valores de `--page` son `processes`, `performance` y `connections`. Elige un intervalo de 500, 1000, 2000 o 5000 ms, una escala entre 0.7 y 2.0 y un modo gráfico `auto`, `wayland` o `x11`.
+Los valores de `--page` son `processes`, `performance`, `connections` y `services`. Elige un intervalo de 500, 1000, 2000 o 5000 ms, una escala entre 0.7 y 2.0 y un modo gráfico `auto`, `wayland` o `x11`.
 
 ## Compilación, instalación y actualización
 

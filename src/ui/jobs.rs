@@ -20,6 +20,11 @@ impl App {
         self.dirty = true;
     }
     pub fn completed(&mut self, id: u64, outcome: Outcome) {
+        if self.views.services.loading == Some(id) {
+            self.service_reply(outcome);
+            self.dirty = true;
+            return;
+        }
         let active = matches!(self.dialog,Some(Dialog::Waiting{id:token,..}) if token==id);
         if active {
             self.dialog = None;
@@ -29,7 +34,7 @@ impl App {
             Outcome::Inspect(result) => {
                 self.finish_inspection(id, result);
             }
-            Outcome::Manager(list) if active => self.dialog = Some(Dialog::Manager(list)),
+            Outcome::Manager(list) if active => self.show_services(list),
             Outcome::Report(title, lines) if active => {
                 self.dialog = Some(Dialog::Report { title, lines })
             }

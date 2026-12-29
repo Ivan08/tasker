@@ -35,6 +35,7 @@ impl App {
     pub(super) fn go(&mut self, page: Page) {
         if self.page != page {
             self.page = page;
+            self.views.services.reload = true;
             self.ready = false;
             self.frozen = false;
             if page != Page::Processes {

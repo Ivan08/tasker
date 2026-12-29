@@ -25,6 +25,7 @@ impl Default for PointerState {
 }
 
 pub(super) struct ViewOptions {
+    pub(super) services: management::Services,
     pub(super) prefs: preferences::Preferences,
     pub(super) overview: bool,
     pub(super) all_charts: bool,
@@ -43,6 +44,7 @@ impl Default for ViewOptions {
     fn default() -> Self {
         Self {
             overview: true,
+            services: Default::default(),
             prefs: Default::default(),
             all_charts: false,
             pause_sort: true,

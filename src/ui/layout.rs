@@ -43,27 +43,30 @@ impl App {
         }
     }
 
-    fn page_body(&mut self, c: &mut Canvas, mut area: Rect) {
+    fn page_body(&mut self, c: &mut Canvas, area: Rect) {
         let t = c.t;
-        if !self.ready || self.snap.page != self.page {
+        if self.page != Page::Services && (!self.ready || self.snap.page != self.page) {
             c.panel(area, 10, t.surface, t.border);
             c.center(area, tr("Чтение системных данных…"), 15, t.muted);
         } else {
             match self.page {
-                Page::Processes => {
-                    if self.views.overview && area.h >= 438 {
-                        let h = if area.h >= 600 { 135 } else { 111 };
-                        c.fill(area.with_y(area.y + h - 12, 36), t.bg);
-                        self.summary(c, area.with_y(area.y, h));
-                        area.y += h + 12;
-                        area.h -= h + 12;
-                    }
-                    self.processes(c, area);
-                }
+                Page::Processes => self.process_body(c, area),
                 Page::Performance => self.performance(c, area),
                 Page::Connections => self.connections(c, area),
+                Page::Services => self.services_page(c, area),
             }
         }
+    }
+    fn process_body(&mut self, c: &mut Canvas, mut area: Rect) {
+        let t = c.t;
+        if self.views.overview && area.h >= 438 {
+            let h = if area.h >= 600 { 135 } else { 111 };
+            c.fill(area.with_y(area.y + h - 12, 36), t.bg);
+            self.summary(c, area.with_y(area.y, h));
+            area.y += h + 12;
+            area.h -= h + 12;
+        }
+        self.processes(c, area);
     }
     fn status(&mut self, c: &mut Canvas, r: Rect) {
         let t = c.t;

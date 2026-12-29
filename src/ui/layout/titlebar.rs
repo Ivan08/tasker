@@ -8,7 +8,7 @@ impl App {
         c.icon(Icon::Mark, rect(pad + 3, r.mid() - 14, 28, 28), 0);
         c.strong(rect(pad + 41, 0, 106, 54), "Tasker", 19, t.text);
         let x = self.window_buttons(c, r);
-        let x = self.app_tools(c, r, x);
+        let x = self.app_tools(c, x);
         let x = self.interval_menu(c, x);
         let w = (r.w * 35 / 100).min(470).min(x - 177);
         let search = rect((r.cx() - w / 2).min(x - w - 16).max(134), 10, w, 35);
@@ -52,7 +52,7 @@ impl App {
         c.fill(rect(x, r.mid() - 10, 1, 20), t.border);
         x
     }
-    fn app_tools(&mut self, c: &mut Canvas, r: Rect, mut x: i32) -> i32 {
+    fn app_tools(&mut self, c: &mut Canvas, mut x: i32) -> i32 {
         x -= 45;
         self.tool(
             c,
@@ -63,15 +63,16 @@ impl App {
                 Cmd::Window(WindowOp::Menu(MenuKind::Options)),
             ),
         );
-        if r.w > 980 {
-            x -= 36;
-            self.tool(
-                c,
-                rect(x, 10, 34, 34),
-                if self.light { Icon::Moon } else { Icon::Sun },
-                Control::new(tr("Сменить тему"), Cmd::Window(WindowOp::Light)),
-            );
-        }
+        x -= 36;
+        self.tool(
+            c,
+            rect(x, 10, 34, 34),
+            Icon::Settings,
+            Control::new(
+                tr("Настройки"),
+                Cmd::Window(WindowOp::Extra(ExtraOp::Settings)),
+            ),
+        );
         x -= 44;
         let toggle = rect(x, 10, 34, 34);
         self.tool(
@@ -156,6 +157,7 @@ impl App {
             Page::Processes => tr("Поиск по имени, PID, пути или владельцу"),
             Page::Connections => tr("Порт, IP-адрес, PID или процесс"),
             Page::Performance => tr("Поиск устройств"),
+            Page::Services => tr("Поиск по имени"),
         };
         let empty = self.query().is_empty();
         let badge = empty && !self.searching && r.w > 330;

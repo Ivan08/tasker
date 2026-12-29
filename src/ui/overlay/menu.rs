@@ -27,7 +27,7 @@ impl App {
             Priority => (247, self.priority_menu()),
             Socket => (264, self.socket_menu()),
             Copy => (247, copy_items()),
-            Columns | View | Palette => self.task_settings(kind),
+            Columns | View => self.task_settings(kind),
             Protocol | State => (247, self.socket_filters(kind)),
             Device => (247, self.device_menu()),
         }
@@ -66,17 +66,16 @@ impl App {
         let mut out = vec![
             Item::new(tr("Обновить    F5"), Cmd::Control(ControlOp::Refresh)).icon(Icon::Refresh),
             Item::new(
-                if self.light {
-                    tr("Тёмная тема")
-                } else {
-                    tr("Светлая тема")
-                },
-                Cmd::Window(WindowOp::Light),
+                tr("Настройки"),
+                Cmd::Window(WindowOp::Extra(ExtraOp::Settings)),
             )
-            .icon(if self.light { Icon::Moon } else { Icon::Sun }),
+            .icon(Icon::Settings),
+            Item::new(
+                tr("Мини-монитор"),
+                Cmd::Window(WindowOp::Extra(ExtraOp::Mini)),
+            ),
         ];
-        self.more_options(&mut out);
-        if self.page != Page::Performance {
+        if matches!(self.page, Page::Connections | Page::Processes) {
             out.push(
                 Item::new(tr("Фиксировать при наведении"), Cmd::Table(TableOp::Freeze))
                     .checked(self.views.pause_sort),
@@ -130,9 +129,6 @@ impl App {
     }
 
     fn task_settings(&self, kind: MenuKind) -> (i32, Vec<Item>) {
-        if kind == MenuKind::Palette {
-            return (210, self.colors());
-        }
         if kind == MenuKind::View {
             return (
                 247,
@@ -201,52 +197,4 @@ fn copy_items() -> Vec<Item> {
             Cmd::Control(ControlOp::Copy(CopyKind::Path)),
         ),
     ]
-}
-
-impl App {
-    fn more_options(&self, out: &mut Vec<Item>) {
-        out.extend([
-            Item::new(
-                tr("Цветовая схема"),
-                Cmd::Window(WindowOp::Menu(MenuKind::Palette)),
-            ),
-            Item::new(
-                if tasker::lang::english() {
-                    "Language · Русский"
-                } else {
-                    "Язык · English"
-                },
-                Cmd::Window(WindowOp::Extra(ExtraOp::Language)),
-            ),
-            Item::new(
-                tr("Мини-монитор"),
-                Cmd::Window(WindowOp::Extra(ExtraOp::Mini)),
-            ),
-        ]);
-        use crate::manager::Scope;
-        for scope in [Scope::Startup, Scope::System, Scope::User] {
-            out.push(Item::new(
-                scope.label(),
-                Cmd::Window(WindowOp::Extra(ExtraOp::Manage(scope))),
-            ));
-        }
-    }
-}
-
-impl App {
-    fn colors(&self) -> Vec<Item> {
-        [
-            "Цвет · Синий",
-            "Цвет · Мята",
-            "Цвет · Сирень",
-            "Цвет · Янтарь",
-        ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, name)| {
-            Item::new(tr(name), Cmd::Window(WindowOp::Extra(ExtraOp::Palette(i))))
-                .checked(self.views.prefs.palette == i)
-        })
-        .collect()
-    }
 }

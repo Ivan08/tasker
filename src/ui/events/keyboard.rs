@@ -50,9 +50,6 @@ impl App {
         }
     }
     fn dialog_key(&mut self, key: Key) {
-        if self.manage_key(&key) {
-            return;
-        }
         let Some(dialog) = &self.dialog else {
             return;
         };
@@ -95,15 +92,17 @@ impl App {
 
     fn shortcut(&mut self, key: Key) -> bool {
         match key.code {
-            2..=4 => {
+            2..=5 => {
                 self.go(page_names()[(key.code - 2) as usize].0);
             }
             15 => {
-                let idx = page_names()
+                let pages = page_names();
+                let idx = pages
                     .iter()
                     .position(|(p, _, _)| *p == self.page)
                     .unwrap_or_default();
-                self.go(page_names()[(idx + if key.mods.shift { 2 } else { 1 }) % 3].0);
+                let len = pages.len();
+                self.go(pages[(idx + if key.mods.shift { len - 1 } else { 1 }) % len].0);
             }
             33 => {
                 self.execute(Cmd::Control(ControlOp::Search));
@@ -156,7 +155,7 @@ impl App {
 
     fn table_key(&mut self, key: Key) {
         let ctrl = key.mods.ctrl;
-        if ctrl && key.code == 46 {
+        if ctrl && key.code == 46 && self.page != Page::Services {
             self.copy(CopyKind::Rows);
             return;
         }
@@ -201,11 +200,13 @@ impl App {
                     self.execute(Cmd::Task(TaskOp::Expand(i)));
                 }
             }
+            Page::Services => self.adjacent_scope(open),
             Page::Performance => {}
         }
     }
     fn activate_row(&mut self) {
         match self.page {
+            Page::Services => {}
             Page::Processes => self.open_inspect(),
             Page::Performance => self.execute(Cmd::Plot(PlotOp::Chart)),
             Page::Connections => {

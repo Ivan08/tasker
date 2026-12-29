@@ -88,7 +88,7 @@ If netlink is restricted, Tasker falls back to `/proc/net` with fewer metrics. C
 
 | Action | Keys |
 | --- | --- |
-| Open a section or move between sections | `Ctrl+1`, `Ctrl+2`, `Ctrl+3`, `Ctrl+Tab`, `Ctrl+Shift+Tab` |
+| Open a section or move between sections | `Ctrl+1`, `Ctrl+2`, `Ctrl+3`, `Ctrl+4`, `Ctrl+Tab`, `Ctrl+Shift+Tab` |
 | Search by name, PID, path or port | `Ctrl+F`, e.g. `pid:123` or `port:443`. Separate alternatives with `\|` |
 | Pause or resume, refresh once | `Space`, `F5` |
 | Select individual rows or a range | `Ctrl` or `Shift` with a click |
@@ -104,7 +104,9 @@ Click the logo, title or empty title bar space to maximize or restore the window
 
 ### New in builds from main
 
-Use **⋯** to switch languages, choose a light or dark theme and select one of four color schemes. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
+Click the sliders next to **⋯** or select **⋯ → Settings**. Theme, color scheme, language and interval changes take effect immediately. The dialog stays open between changes. Click Done or press Esc to close it. On normal exit Tasker saves these choices, scale, interval, window size, process columns, path visibility and both sort orders in `$XDG_CONFIG_HOME/tasker/settings` (usually `~/.config/tasker/settings`). CLI flags take precedence. `--portable` skips loading and saving preferences.
+
+The **Services** tab (`Ctrl+4`) contains Startup, System services and User services. Click a tab or use the left and right arrows outside the search field. Press Ctrl+F to search by name.
 
 - **Process search** supports `cpu:>50`, `ram:>1G`, `user:root` and `state:zombie`. Spaces combine conditions and `|` separates alternatives. CPU is a percentage of system capacity. RAM is RSS with binary K, M, G and T suffixes.
 - **Startup** lists XDG autostart entries. Disable or restore an entry for your next login without editing system files.
@@ -112,6 +114,7 @@ Use **⋯** to switch languages, choose a light or dark theme and select one of 
 - **Mini monitor** opens a separate CPU, RAM, GPU and network window. Press Esc to close. It prefers X11 or XWayland for always-on-top support. With `--mini --backend wayland`, use the desktop’s window rules.
 
 ```sh
+./tasker --page services
 ./tasker --mini
 ./tasker --lang en --palette 1
 ./tasker --page performance --interval 500
@@ -122,7 +125,7 @@ Use **⋯** to switch languages, choose a light or dark theme and select one of 
 ./tasker --help
 ```
 
-The `--page` values are `processes`, `performance` and `connections`. Choose an interval of 500, 1000, 2000 or 5000 ms, a scale from 0.7 to 2.0 and a backend of `auto`, `wayland` or `x11`.
+The `--page` values are `processes`, `performance`, `connections` and `services`. Choose an interval of 500, 1000, 2000 or 5000 ms, a scale from 0.7 to 2.0 and a backend of `auto`, `wayland` or `x11`.
 
 ## Build, install and update
 
